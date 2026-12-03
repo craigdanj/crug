@@ -1,0 +1,361 @@
+//! The skin system.
+//!
+//! Widgets own **behaviour and layout** (hit-testing, dragging, value mapping,
+//! where labels go). A [`Skin`] owns **appearance**: every widget describes
+//! what it needs drawn with a small `*Look` struct and hands it to the active
+//! skin. Swapping the skin restyles every control without touching app code.
+//!
+//! To write your own skin, implement [`Skin`]. You can delegate any method to
+//! one of the built-in skins and only override what you care about:
+//!
+//! ```
+//! use crug::skin::*;
+//! use crug::Palette;
+//! use egui::Painter;
+//!
+//! struct ChunkyKnobs(SkeuoSkin);
+//!
+//! impl Skin for ChunkyKnobs {
+//!     fn name(&self) -> &'static str { "chunky" }
+//!     fn surface(&self, p: &Painter, s: &SurfaceLook, pal: &Palette) { self.0.surface(p, s, pal) }
+//!     fn knob(&self, p: &Painter, k: &KnobLook, pal: &Palette) {
+//!         // draw something completely different here…
+//!         self.0.knob(p, k, pal)
+//!     }
+//!     fn fader(&self, p: &Painter, f: &FaderLook, pal: &Palette) { self.0.fader(p, f, pal) }
+//!     fn button(&self, p: &Painter, b: &ButtonLook, pal: &Palette) -> egui::Color32 { self.0.button(p, b, pal) }
+//!     fn display(&self, p: &Painter, d: &DisplayLook, pal: &Palette) { self.0.display(p, d, pal) }
+//!     fn meter(&self, p: &Painter, m: &MeterLook, pal: &Palette) { self.0.meter(p, m, pal) }
+//! }
+//! ```
+
+pub mod basic;
+mod flat;
+mod skeuo;
+
+pub use flat::FlatSkin;
+pub use skeuo::SkeuoSkin;
+
+use crate::Palette;
+use egui::{Color32, Painter, Pos2, Rect, Response, Stroke, StrokeKind};
+
+/// Pointer / keyboard state of a widget at paint time.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Interaction {
+    pub hovered: bool,
+    /// Being dragged or pressed.
+    pub active: bool,
+    pub focused: bool,
+    pub enabled: bool,
+}
+
+impl Interaction {
+    pub fn from_response(r: &Response) -> Self {
+        Self {
+            hovered: r.hovered(),
+            active: r.is_pointer_button_down_on() || r.dragged(),
+            focused: r.has_focus(),
+            enabled: r.enabled(),
+        }
+    }
+    /// Idle and enabled.
+    pub fn idle() -> Self {
+        Self { enabled: true, ..Default::default() }
+    }
+}
+
+/// Kinds of static surface.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SurfaceKind {
+    /// The outer body of a device / plugin window.
+    Chassis,
+    /// A raised module ("pod") that groups related controls.
+    Module,
+    /// A deep recessed screen (analysers, scopes).
+    Screen,
+    /// A shallow recess (sockets, small inset strips).
+    Well,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct SurfaceLook {
+    pub rect: Rect,
+    pub radius: f32,
+    pub kind: SurfaceKind,
+}
+
+/// Size class of a knob, so skins can simplify detail on small knobs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KnobSize {
+    Small,
+    Medium,
+    Large,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct KnobLook {
+    pub center: Pos2,
+    pub radius: f32,
+    /// Normalised value, 0..=1.
+    pub value: f32,
+    /// Normalised position where the value arc starts (0 = unipolar, 0.5 = bipolar).
+    pub origin: f32,
+    /// Angle of value 0, radians, screen space (0 = right, clockwise positive).
+    pub start_angle: f32,
+    /// Total rotation from value 0 to value 1, radians.
+    pub sweep: f32,
+    pub accent: Color32,
+    pub size: KnobSize,
+    /// Draw a value arc around the knob.
+    pub arc: bool,
+    /// Draw dots at the ends (and the origin, if bipolar) of the travel.
+    pub end_dots: bool,
+    /// Number of scale dots spaced around the travel (0 = none).
+    pub ticks: u16,
+    /// Draw a segmented "LED" ring that lights up to the value.
+    pub led_ring: bool,
+    pub state: Interaction,
+}
+
+impl KnobLook {
+    /// Angle for a normalised value.
+    pub fn angle(&self, v: f32) -> f32 {
+        self.start_angle + v.clamp(0.0, 1.0) * self.sweep
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Orientation {
+    Vertical,
+    Horizontal,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct FaderLook {
+    /// The full widget rect (slot + thumb travel).
+    pub rect: Rect,
+    pub orientation: Orientation,
+    pub value: f32,
+    /// Optional signal level (0..=1) shown inside the slot.
+    pub meter: Option<f32>,
+    pub accent: Color32,
+    pub state: Interaction,
+}
+
+impl FaderLook {
+    /// Thumb centre for the current value. Shared by widget + skins so hit-testing agrees with paint.
+    pub fn thumb_center(&self) -> Pos2 {
+        let (a, b) = self.travel();
+        a + (b - a) * self.value.clamp(0.0, 1.0)
+    }
+    /// Start (value 0) and end (value 1) points of the thumb travel.
+    pub fn travel(&self) -> (Pos2, Pos2) {
+        let r = self.rect;
+        match self.orientation {
+            Orientation::Vertical => {
+                let m = (r.width() * 0.35).min(10.0) + 2.0;
+                (Pos2::new(r.center().x, r.bottom() - m), Pos2::new(r.center().x, r.top() + m))
+            }
+            Orientation::Horizontal => {
+                let m = (r.height() * 0.35).min(10.0) + 2.0;
+                (Pos2::new(r.left() + m, r.center().y), Pos2::new(r.right() - m, r.center().y))
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonShape {
+    /// Small circular icon button (power, solo, phase…).
+    Round,
+    /// Text pill (BYPASS).
+    Pill,
+    /// Flush button with no socket (arrows, small inline actions).
+    Ghost,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ButtonLook {
+    pub rect: Rect,
+    pub shape: ButtonShape,
+    /// Latched / lit.
+    pub on: bool,
+    pub accent: Color32,
+    pub state: Interaction,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct DisplayLook {
+    pub rect: Rect,
+    pub radius: f32,
+    /// Backlight colour.
+    pub tint: Color32,
+    /// Backlight on?
+    pub lit: bool,
+    pub state: Interaction,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct MeterLook {
+    pub rect: Rect,
+    pub orientation: Orientation,
+    /// 0..=1
+    pub level: f32,
+    /// Peak-hold position, 0..=1.
+    pub peak: Option<f32>,
+    /// Gradient stops along the meter, 0 = bottom/left.
+    pub stops: [(f32, Color32); 3],
+    pub segments: Option<u16>,
+    /// Fill from the top/right instead (gain-reduction style).
+    pub inverted: bool,
+}
+
+/// Draggable point on an editor (EQ node, envelope point, XY puck…).
+#[derive(Clone, Copy, Debug)]
+pub struct HandleLook {
+    pub center: Pos2,
+    pub radius: f32,
+    pub color: Color32,
+    pub selected: bool,
+    pub state: Interaction,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PadKind {
+    /// Small grid cell (step sequencer, matrix).
+    Cell,
+    /// Large rubber performance pad.
+    Pad,
+    /// Small square latch ("S", "M").
+    Chip,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct PadLook {
+    pub rect: Rect,
+    pub radius: f32,
+    pub on: bool,
+    /// Brightness / velocity, 0..=1.
+    pub level: f32,
+    pub accent: Color32,
+    pub kind: PadKind,
+    pub state: Interaction,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct KeyLook {
+    pub rect: Rect,
+    pub black: bool,
+    pub pressed: bool,
+    /// Tint for highlighted keys (scale notes, MIDI input…).
+    pub highlight: Option<Color32>,
+    pub state: Interaction,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct SegmentedLook {
+    /// Whole control.
+    pub rect: Rect,
+    /// The selected segment.
+    pub selected: Rect,
+    pub accent: Color32,
+    pub state: Interaction,
+}
+
+#[derive(Clone, Debug)]
+pub struct RailLook<'a> {
+    /// The rail itself as a polyline.
+    pub path: &'a [Pos2],
+    /// Positions of each stop, in order along the rail.
+    pub stops: &'a [Pos2],
+    pub selected: usize,
+    pub hovered: Option<usize>,
+    pub accent: Color32,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct LedLook {
+    pub center: Pos2,
+    pub radius: f32,
+    pub color: Color32,
+    /// 0 = off, 1 = fully lit.
+    pub level: f32,
+}
+
+/// How every crug control is drawn. See the [module docs](self).
+pub trait Skin: Send + Sync + 'static {
+    /// Human-readable name ("skeuomorphic", "flat", …).
+    fn name(&self) -> &'static str;
+
+    /// Static panels: chassis, modules, screens, wells.
+    fn surface(&self, p: &Painter, s: &SurfaceLook, pal: &Palette);
+
+    fn knob(&self, p: &Painter, k: &KnobLook, pal: &Palette);
+
+    fn fader(&self, p: &Painter, f: &FaderLook, pal: &Palette);
+
+    /// Paint the button body and return the colour the widget should use
+    /// for its icon or caption.
+    fn button(&self, p: &Painter, b: &ButtonLook, pal: &Palette) -> Color32;
+
+    /// Backlit value screens (LCD-style displays).
+    fn display(&self, p: &Painter, d: &DisplayLook, pal: &Palette);
+
+    fn meter(&self, p: &Painter, m: &MeterLook, pal: &Palette);
+
+    /// How much glow/bloom widgets should add to curves and lit elements (0 = none).
+    fn glow(&self) -> f32 {
+        0.0
+    }
+
+    /// Draggable editor point.
+    fn handle(&self, p: &Painter, h: &HandleLook, pal: &Palette) {
+        basic::handle(p, h, pal)
+    }
+
+    /// Grid cells, drum pads and small latching chips.
+    fn pad(&self, p: &Painter, d: &PadLook, pal: &Palette) {
+        basic::pad(p, d, pal)
+    }
+
+    /// One piano key.
+    fn key(&self, p: &Painter, k: &KeyLook, pal: &Palette) {
+        basic::key(p, k, pal)
+    }
+
+    /// Track + selected segment of a segmented switch. The widget draws the labels.
+    fn segmented(&self, p: &Painter, s: &SegmentedLook, pal: &Palette) {
+        basic::segmented(p, s, pal)
+    }
+
+    /// Rail selector (MID / SIDE / STEREO …).
+    fn rail(&self, p: &Painter, r: &RailLook<'_>, pal: &Palette) {
+        basic::rail(p, r, pal)
+    }
+
+    /// Indicator LED.
+    fn led(&self, p: &Painter, l: &LedLook, pal: &Palette) {
+        basic::led(p, l, pal)
+    }
+
+    /// Colour for a label on a segmented / rail control.
+    fn label_color(&self, on: bool, hovered: bool, accent: Color32, pal: &Palette) -> Color32 {
+        if on {
+            crate::paint::mix(accent, Color32::WHITE, 0.15)
+        } else if hovered {
+            pal.text
+        } else {
+            pal.text_dim
+        }
+    }
+
+    /// Keyboard-focus indicator. Override for a custom look.
+    fn focus_ring(&self, p: &Painter, rect: Rect, radius: f32, pal: &Palette) {
+        p.rect_stroke(
+            rect.expand(3.0),
+            radius + 3.0,
+            Stroke::new(1.5, crate::paint::alpha(pal.accent, 0.8)),
+            StrokeKind::Outside,
+        );
+    }
+}
