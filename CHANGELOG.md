@@ -2,6 +2,9 @@
 
 ## 0.1.0 — unreleased
 
+### Fixed
+- Knobs, faders and value displays no longer rewrite their value (and report `changed()`) on frames with no input. Round-tripping through the normalised position nudged values by float error every frame, most visibly on logarithmic knobs.
+
 ### Added — full audio component set
 - Skin primitives with default implementations: `handle`, `pad`, `key`, `segmented`, `rail`, `led`, `glow`, `label_color`.
 - Knob: tick ring, LED ring, value printed on the cap.
