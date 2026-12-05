@@ -52,7 +52,10 @@ pub use widgets::*;
 pub mod prelude {
     pub use crate::skin::{KnobSize, Orientation, Skin, SurfaceKind};
     pub use crate::{
-        Accent, Analyzer, Band, Chassis, Fader, FilterRange, Icon, IconButton, Knob, Meter, Module, Palette,
-        PillButton, PresetAction, PresetBar, Scale, Scope, Selector, Theme, ValueDisplay,
+        Accent, Adsr, Analyzer, Band, ChannelStrip, Chassis, CompressorCurve, CorrelationMeter, DrumPads, EnvelopeEditor, EqBand,
+        EqEditor, Fader, FilterKind, FilterRange, Goniometer, Icon, IconButton, Keyboard, Knob, LabelSide, Led, LevelFader, LfoDisplay,
+        LfoShape, MacroRing, Meter, ModMatrix, Module, Multiband, NoteEvent, NumberBox, Palette, PianoRoll, PillButton, PresetAction,
+        PresetBar, RailSelector, RangeSlider, Scale, Scope, Segmented, Selector, StepSequencer, Switch, Theme, ToggleChip,
+        TransportBar, Tuner, ValueDisplay, VuMeter, WaveformView, WavetableView, Wheel, XyPad,
     };
 }

@@ -114,6 +114,12 @@ pub struct KnobLook {
     pub ticks: u16,
     /// Draw a segmented "LED" ring that lights up to the value.
     pub led_ring: bool,
+    /// Modulation span as absolute normalised `(low, high)` positions.
+    pub mod_range: Option<(f32, f32)>,
+    /// Live modulated position (normalised), drawn as a dot riding the ring.
+    pub mod_live: Option<f32>,
+    /// Colour of the modulation ring.
+    pub mod_color: Color32,
     pub state: Interaction,
 }
 
