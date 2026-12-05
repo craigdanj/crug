@@ -183,6 +183,9 @@ fn finish(
         end_dots: false,
         ticks: 0,
         led_ring: false,
+        mod_range: None,
+        mod_live: None,
+        mod_color: Color32::TRANSPARENT,
         state: Interaction::from_response(&response),
     };
     theme.skin.knob(p, &look, pal);

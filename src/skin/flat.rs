@@ -37,6 +37,7 @@ impl Skin for FlatSkin {
         let (a0, a1) = if a0 <= a1 { (a0, a1) } else { (a1, a0) };
         arc(p, c, r - w * 0.5, a0, a1, Stroke::new(w, accent));
         super::basic::knob_ring(p, k, pal, 0.0);
+        super::basic::knob_mod(p, k, pal, 0.0);
         let body = if k.state.hovered { shade(pal.knob, 0.06) } else { pal.knob };
         p.circle_filled(c, r - w - 3.0, body);
         let dir = Vec2::angled(k.angle(k.value));

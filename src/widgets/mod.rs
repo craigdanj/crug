@@ -37,3 +37,5 @@ pub use mixer::{Channel, ChannelStrip};
 pub use sequencing::{DrumPads, ModMatrix, StepSequencer};
 pub use transport::{NumberBox, RangeSlider, Transport, TransportAction, TransportBar};
 pub use waveform::WaveformView;
+mod wavetable;
+pub use wavetable::WavetableView;

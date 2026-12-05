@@ -200,6 +200,11 @@ fn every_new_widget_renders_with_every_skin() {
                     ui.add(NumberBox::new(&mut d, 1.0..=20.0).label("R"));
                     ui.add(RangeSlider::new(&mut a, &mut b, 0.0..=1.0));
                     ChannelStrip::new(&mut ch).show(ui);
+                    let frames: Vec<Vec<f32>> = (0..8).map(|f| (0..64).map(|i| ((i as f32 * 0.1) * (1.0 + f as f32)).sin()).collect()).collect();
+                    let mut pos = 0.4;
+                    ui.add(WavetableView::new(&frames, &mut pos).live(0.6).label("Test"));
+                    ui.add(Knob::new(&mut a, 0.0..=1.0).modulation(-0.2, 0.3).mod_live(0.7));
+                    ui.add(Selector::new(&mut i0, &["One", "Two"]).caption("TABLE"));
                 });
             });
         }
