@@ -67,6 +67,7 @@ impl Continuous {
     pub fn handle(&self, ui: &Ui, response: &mut Response, value: &mut f32, along: impl Fn(egui::Vec2) -> f32) -> bool {
         let old = *value;
         let mut norm = self.scale.to_norm(*value, &self.range);
+        let start = norm;
         let fine = ui.input(|i| i.modifiers.shift);
         let speed = if fine { self.drag_speed * 0.1 } else { self.drag_speed };
 
@@ -102,6 +103,12 @@ impl Continuous {
             }
         }
 
+        // Nothing moved the control: leave the value untouched. Round-tripping through the
+        // normalised position would otherwise nudge it by float error (notably on log
+        // scales) and report a change every frame.
+        if norm == start {
+            return false;
+        }
         let mut v = self.scale.from_norm(norm.clamp(0.0, 1.0), &self.range);
         if let Some(s) = self.step {
             if s > 0.0 {

@@ -49,7 +49,7 @@ Module::new("SUB 1")
 ### Continuous controls
 | Widget | Notes |
 |---|---|
-| `Knob` | Large, medium and small sizes; value arc, bipolar mode, end dots, **tick ring**, **LED ring**, value printed **on the cap**, range labels. Drag (Shift for fine), wheel, double-click to reset, arrow keys |
+| `Knob` | Large, medium and small sizes; value arc, bipolar mode, end dots, **tick ring**, **LED ring**, **modulation span + live dot**, value printed **on the cap**, range labels. Drag (Shift for fine), wheel, double-click to reset, arrow keys |
 | `Fader` | Vertical or horizontal, with an optional meter in the slot. Relative drag |
 | `LevelFader` | Stereo striped meter, gain fader between the bars, dB scale on either side and a value tag (the "in / out" columns) |
 | `MacroRing` | Large centre knob inside a ring of independently draggable coloured spans (macro and modulation ranges) |
@@ -90,6 +90,7 @@ Module::new("SUB 1")
 | `XyPad` | 2-D controller |
 | `FilterRange` | Compact HP/LP strip |
 | `WaveformView` | Min/max + RMS waveform, selection, playhead, zoom (Ctrl/⌘ + wheel) and scroll |
+| `WavetableView` | 3-D stacked wavetable frames with live scan position |
 
 ### Sequencing and instruments
 | Widget | Notes |

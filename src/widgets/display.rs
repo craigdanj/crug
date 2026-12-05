@@ -202,6 +202,7 @@ impl Widget for ValueDisplay<'_> {
 pub struct Selector<'a> {
     selected: &'a mut usize,
     options: &'a [&'a str],
+    caption: Option<&'a str>,
     icons: Option<&'a [Icon]>,
     size: Vec2,
     tint: Option<Color32>,
@@ -210,7 +211,12 @@ pub struct Selector<'a> {
 
 impl<'a> Selector<'a> {
     pub fn new(selected: &'a mut usize, options: &'a [&'a str]) -> Self {
-        Self { selected, options, icons: None, size: Vec2::new(104.0, 92.0), tint: None, wrap: true }
+        Self { selected, options, caption: None, icons: None, size: Vec2::new(104.0, 92.0), tint: None, wrap: true }
+    }
+    /// Small caption along the top (used when the option name is shown large in the centre).
+    pub fn caption(mut self, c: &'a str) -> Self {
+        self.caption = Some(c);
+        self
     }
     /// One icon per option, drawn large in the centre.
     pub fn icons(mut self, icons: &'a [Icon]) -> Self {
@@ -286,12 +292,20 @@ impl Widget for Selector<'_> {
                 let c = if hover_side == Some(left) { lit_text } else { alpha(mix(tint, pal.text_dim, 0.4), 0.7) };
                 paint_icon(p, icon, Rect::from_center_size(Pos2::new(x, rect.center().y + 6.0), Vec2::splat(12.0)), c);
             }
+            let top = if self.icons.is_some() {
+                name.to_string()
+            } else {
+                match self.caption {
+                    Some(c) => format!("{c}  {}/{}", sel + 1, n),
+                    None => format!("{}/{}", sel + 1, n),
+                }
+            };
             p.text(
                 Pos2::new(rect.center().x, rect.top() + 15.0),
                 Align2::CENTER_CENTER,
-                name,
+                top,
                 egui::FontId::proportional(theme.typography.label_size * 0.95),
-                lit_text,
+                if self.icons.is_some() { lit_text } else { alpha(lit_text, 0.65) },
             );
             let body = Rect::from_center_size(Pos2::new(rect.center().x, rect.center().y + 8.0), Vec2::splat(self.size.y * 0.48));
             match self.icons.and_then(|i| i.get(sel)) {
@@ -300,7 +314,8 @@ impl Widget for Selector<'_> {
                     paint_icon(p, *icon, body, shade(tint, 0.1));
                 }
                 None => {
-                    p.text(body.center(), Align2::CENTER_CENTER, format!("{}", sel + 1), theme.typography.value(body.height() * 0.6), lit_text);
+                    let size = (self.size.y * 0.24).min(self.size.x * 0.75 / name.chars().count().max(1) as f32 * 1.8);
+                    p.text(Pos2::new(rect.center().x, rect.center().y + 6.0), Align2::CENTER_CENTER, name, theme.typography.value(size), lit_text);
                 }
             }
             if response.has_focus() {

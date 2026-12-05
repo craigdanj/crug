@@ -114,3 +114,32 @@ pub fn knob_ring_extent(r: f32, ticks: u16, led_ring: bool, arc: bool) -> f32 {
     }
     e
 }
+
+/// Radius of the modulation ring for a knob of radius `r`.
+pub fn knob_mod_radius(r: f32) -> f32 {
+    r + (r * 0.09).clamp(3.0, 7.0)
+}
+
+/// Modulation span and live dot around a knob (shared by the built-in skins).
+pub fn knob_mod(p: &Painter, k: &KnobLook, pal: &Palette, glow: f32) {
+    let (c, r) = (k.center, k.radius);
+    let mr = knob_mod_radius(r);
+    let w = (r * 0.06).clamp(2.0, 3.5);
+    if let Some((lo, hi)) = k.mod_range {
+        let (lo, hi) = (lo.clamp(0.0, 1.0).min(hi.clamp(0.0, 1.0)), hi.clamp(0.0, 1.0).max(lo.clamp(0.0, 1.0)));
+        if hi - lo > 0.002 {
+            if glow > 0.0 {
+                crate::paint::arc(p, c, mr, k.angle(lo), k.angle(hi), Stroke::new(w + 4.0, alpha(k.mod_color, 0.12 * glow)));
+            }
+            crate::paint::arc(p, c, mr, k.angle(lo), k.angle(hi), Stroke::new(w, alpha(k.mod_color, 0.85)));
+        }
+    }
+    if let Some(v) = k.mod_live {
+        let pt = c + mr * Vec2::angled(k.angle(v));
+        if glow > 0.0 {
+            crate::paint::soft_circle(p, pt, w * 1.6, alpha(k.mod_color, 0.5 * glow), w * 2.5);
+        }
+        p.circle_filled(pt, w * 0.9, mix(k.mod_color, Color32::WHITE, 0.5));
+        let _ = pal;
+    }
+}

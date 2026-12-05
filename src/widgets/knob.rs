@@ -36,6 +36,9 @@ pub struct Knob<'a> {
     ticks: u16,
     led_ring: bool,
     inside: Option<String>,
+    mod_offsets: Option<(f32, f32)>,
+    mod_live: Option<f32>,
+    mod_color: Option<Color32>,
     formatter: Option<Box<dyn Fn(f32) -> String + 'a>>,
 }
 
@@ -56,6 +59,9 @@ impl<'a> Knob<'a> {
             ticks: 0,
             led_ring: false,
             inside: None,
+            mod_offsets: None,
+            mod_live: None,
+            mod_color: None,
             formatter: None,
         }
     }
@@ -121,6 +127,22 @@ impl<'a> Knob<'a> {
         self.inside = Some(unit.into());
         self
     }
+    /// Show a modulation span around the cap: normalised offsets below and
+    /// above the current value (e.g. `(-0.2, 0.35)`).
+    pub fn modulation(mut self, below: f32, above: f32) -> Self {
+        self.mod_offsets = Some((below.min(0.0), above.max(0.0)));
+        self
+    }
+    /// Live modulated position, normalised 0..=1 — drawn as a dot on the modulation ring.
+    pub fn mod_live(mut self, normalised: f32) -> Self {
+        self.mod_live = Some(normalised);
+        self
+    }
+    /// Colour for the modulation ring (default: a lighter version of the accent).
+    pub fn mod_color(mut self, c: Color32) -> Self {
+        self.mod_color = Some(c);
+        self
+    }
     pub fn scale(mut self, s: Scale) -> Self {
         self.cont.scale = s;
         self
@@ -167,6 +189,11 @@ impl Widget for Knob<'_> {
         });
         let ring = if self.arc || self.end_dots { (r * 0.16).clamp(4.0, 9.0) + 6.0 } else { 0.0 };
         let ring = ring.max(crate::skin::basic::knob_ring_extent(r, self.ticks, self.led_ring, self.arc) + 2.0);
+        let ring = if self.mod_offsets.is_some() || self.mod_live.is_some() {
+            ring.max(crate::skin::basic::knob_mod_radius(r) - r + 5.0)
+        } else {
+            ring
+        };
         let side = if self.range_labels.is_some() { (r * 0.2).max(10.0) } else { 0.0 };
         let label_h = if self.label.is_some() { ty.label_size + 10.0 } else { 0.0 };
         let range_h = if self.range_labels.is_some() { ty.scale_size * 0.6 } else { 0.0 };
@@ -207,6 +234,12 @@ impl Widget for Knob<'_> {
                 end_dots: self.end_dots,
                 ticks: self.ticks,
                 led_ring: self.led_ring,
+                mod_range: self.mod_offsets.map(|(a, b)| {
+                    let n = cont.norm(v);
+                    (n + a, n + b)
+                }),
+                mod_live: self.mod_live,
+                mod_color: self.mod_color.unwrap_or_else(|| crate::paint::mix(self.accent.unwrap_or(pal.accent), Color32::WHITE, 0.45)),
                 state: Interaction::from_response(&response),
             };
             theme.skin.knob(p, &look, pal);

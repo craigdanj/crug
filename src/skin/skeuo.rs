@@ -328,6 +328,7 @@ impl Skin for SkeuoSkin {
         }
 
         super::basic::knob_ring(p, k, pal, self.glow_strength);
+        super::basic::knob_mod(p, k, pal, self.glow_strength);
         self.knob_cap(p, c, r, k, pal);
 
         // pointer
