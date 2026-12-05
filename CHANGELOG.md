@@ -5,6 +5,12 @@
 ### Fixed
 - Knobs, faders and value displays no longer rewrite their value (and report `changed()`) on frames with no input. Round-tripping through the normalised position nudged values by float error every frame, most visibly on logarithmic knobs.
 
+### Added — for synthesizers
+- `WavetableView`: 3-D stacked-frame wavetable display with live position and drag/scroll to scan.
+- `Knob::modulation(below, above)`, `Knob::mod_live(v)`, `Knob::mod_color(c)`: modulation span ring and live dot.
+- `Selector::caption` and a text mode that shows the option name large when no icons are given.
+- The prelude now exports every widget.
+
 ### Added — full audio component set
 - Skin primitives with default implementations: `handle`, `pad`, `key`, `segmented`, `rail`, `led`, `glow`, `label_color`.
 - Knob: tick ring, LED ring, value printed on the cap.
