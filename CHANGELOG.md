@@ -2,7 +2,7 @@
 
 ## 0.1.0 — unreleased
 
-### Added — for DAWs (built for Cadence)
+### Added — for DAWs (built for Nebular)
 - `TimelineView`: shared scroll/zoom/snap mapping between beats and screen space; Ctrl/⌘ + wheel zooms around the pointer, horizontal wheel scrolls.
 - `Ruler`: bar/beat ruler with markers, a loop strip (draw, move and resize the loop; double-click toggles it) and click/drag seeking.
 - `Timeline`: multi-lane arrangement with clip lanes and breakpoint automation lanes under one grid. Move clips (across lanes too), trim either edge, Alt-drag to duplicate, Alt-click or the scissors tool to split, pencil tool to draw clips, marquee selection, double-click to create/open, right-click context events. Clips show MIDI note or audio peak previews. Reports `TimelineEvent`s instead of owning data. `Timeline::recording` draws a growing take; `Timeline::height` bounds it.
