@@ -29,11 +29,17 @@ impl Channel {
 pub struct ChannelStrip<'a> {
     ch: &'a mut Channel,
     height: f32,
+    inline_sends: bool,
 }
 
 impl<'a> ChannelStrip<'a> {
     pub fn new(ch: &'a mut Channel) -> Self {
-        Self { ch, height: 300.0 }
+        Self { ch, height: 300.0, inline_sends: false }
+    }
+    /// Put the send knobs side by side in one row (saves height in DAW mixers).
+    pub fn inline_sends(mut self, on: bool) -> Self {
+        self.inline_sends = on;
+        self
     }
     /// Height of the meter-fader section.
     pub fn fader_height(mut self, h: f32) -> Self {
@@ -53,8 +59,18 @@ impl<'a> ChannelStrip<'a> {
                     ui.set_max_width(106.0);
                     ui.spacing_mut().item_spacing = Vec2::new(4.0, 8.0);
                     ui.vertical_centered(|ui| {
-                        for (i, s) in ch.sends.iter_mut().enumerate() {
-                            ui.add(Knob::new(s, 0.0..=1.0).diameter(26.0).ticks(0).label(format!("SEND {}", (b'A' + i as u8) as char)).accent(Accent::VIOLET));
+                        if self.inline_sends && !ch.sends.is_empty() {
+                            ui.horizontal(|ui| {
+                                let n = ch.sends.len() as f32;
+                                ui.add_space(((ui.available_width() - n * 34.0 - (n - 1.0) * 4.0) * 0.5).max(0.0));
+                                for (i, s) in ch.sends.iter_mut().enumerate() {
+                                    ui.add(Knob::new(s, 0.0..=1.0).diameter(24.0).ticks(0).label(format!("{}", (b'A' + i as u8) as char)).accent(Accent::VIOLET));
+                                }
+                            });
+                        } else {
+                            for (i, s) in ch.sends.iter_mut().enumerate() {
+                                ui.add(Knob::new(s, 0.0..=1.0).diameter(26.0).ticks(0).label(format!("SEND {}", (b'A' + i as u8) as char)).accent(Accent::VIOLET));
+                            }
                         }
                         ui.add(Knob::new(&mut ch.pan, -1.0..=1.0).diameter(34.0).bipolar().arc(true).label("PAN").default_value(0.0).accent(ch.color).formatter(|v| {
                             if v.abs() < 0.01 {

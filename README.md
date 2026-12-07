@@ -9,7 +9,7 @@ crug separates **behaviour** from **appearance**. Widgets handle input, value ma
 ```bash
 cargo run --example showcase                                   # plugin front panel
 cargo run --example showcase -- --page dynamics --palette graphite
-cargo run --example showcase -- --page synth     # also: mixer, editors, gallery
+cargo run --example showcase -- --page synth     # also: mixer, editors, arrange, gallery
 cargo run --example showcase -- --skin flat
 cargo test
 ```
@@ -64,7 +64,7 @@ Module::new("SUB 1")
 | `Segmented` | Two-or-more-way text switch ("thick / punch") |
 | `ToggleChip` | Small square S / M / R latches |
 | `RailSelector` | Vertical rail with stops, optionally bowed into an arc (MID / SIDE / STEREO / M+S, TAPE / TUBE / TRANSFO, ON / OFF) |
-| `Selector` | `‹ icon ›` stepper on a backlit display |
+| `Selector` | `‹ icon ›` stepper on a backlit display; a single-line toolbar layout when under 34 pt tall |
 | `Switch` | Slide switch for a boolean |
 | `Led` | Indicator LED |
 
@@ -101,17 +101,40 @@ Module::new("SUB 1")
 | `Keyboard` | Playable piano that returns `NoteEvent`s; glissando, velocity, held notes, scale highlighting |
 | `PianoRoll` | Add, move, resize and delete notes; snap, pitch scroll, playhead |
 
+### Arrangement (DAW)
+| Widget | Notes |
+|---|---|
+| `TimelineView` | Shared scroll / zoom / snap state; one view drives a ruler and a timeline so they line up |
+| `Ruler` | Bars and beats, markers, loop strip (draw / move / resize, double-click toggles), click or drag to seek |
+| `Timeline` | Clip lanes and automation lanes under one grid. Move (across lanes), trim, Alt-drag duplicate, split (Alt-click or scissors), pencil, marquee, MIDI and audio previews, recording overlay. Reports `TimelineEvent`s; your model stays yours |
+| `TrackHeader` | Colour tab, icon, rename on double-click, M / S / R / A latches, volume slider, meter |
+| `VelocityLane` | Velocity stalks under a `PianoRoll`; drag to draw |
+
+```rust
+let mut lanes = vec![Lane::clips(60.0, Accent::BLUE), Lane::automation(46.0, &mut points, "Volume", Accent::GREEN, 0.5)];
+let (_, events) = Timeline::new(&mut view, &mut lanes, &clips).playhead(beat).show(ui);
+for e in events {
+    match e {
+        TimelineEvent::Move { id, start, lane } => { /* move clip `id` */ }
+        TimelineEvent::Create { lane, start, len } => { /* new clip */ }
+        _ => {}
+    }
+}
+```
+
+![Arrange page](docs/arrange.png)
+
 ### Layout and transport
 | Widget | Notes |
 |---|---|
 | `Chassis`, `Module` | Device body and raised module pods with title and header controls |
 | `TransportBar` | Rewind / stop / play / record / forward / loop / metronome, bar.beat.tick display, BPM and tap tempo |
-| `ChannelStrip` | Sends, pan, M/S/R, meter-fader and name: a whole mixer channel |
+| `ChannelStrip` | Sends, pan, M/S/R, meter-fader and name: a whole mixer channel. `inline_sends(true)` for compact mixers |
 | `PresetBar`, `caption`, `paint_surface` | |
 
-The icon set is `Icon::{Power, Phase, Headphones, Mute, Chevron*, Arrow*, Upload, Download, Gear, Plus, Minus, Close, Play, Stop, Record, Loop, Rewind, FastForward, Metronome, Tube, Tape, Diode, Sine, Saw, Square, Link}`.
+The icon set is `Icon::{Power, Phase, Headphones, Mute, Chevron*, Arrow*, Upload, Download, Gear, Plus, Minus, Close, Play, Stop, Record, Loop, Rewind, FastForward, Metronome, Tube, Tape, Diode, Sine, Saw, Square, Link, Waveform, Keys, Drum, Automation, Scissors, Magnet, Pencil, Folder, Sliders, Trash, Copy, Undo, Redo}`.
 
-Helpers: `compressor_gain`, `EqBand::response_db`, `LfoShape::eval`, `note_name`, `is_black`, `format_hz`.
+Helpers: `compressor_gain`, `EqBand::response_db`, `LfoShape::eval`, `note_name`, `is_black`, `format_hz`, `automation_value`.
 
 | Synth | Mixer | Editors |
 |---|---|---|

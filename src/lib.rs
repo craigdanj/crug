@@ -34,6 +34,7 @@
 //! | Metering | [`Meter`], [`VuMeter`], [`CorrelationMeter`], [`Goniometer`], [`Tuner`], [`Analyzer`], [`Multiband`], [`Scope`] |
 //! | Editors | [`EqEditor`], [`CompressorCurve`], [`EnvelopeEditor`], [`LfoDisplay`], [`XyPad`], [`FilterRange`], [`WaveformView`] |
 //! | Instruments | [`StepSequencer`], [`DrumPads`], [`ModMatrix`], [`Keyboard`], [`PianoRoll`] |
+//! | Arrangement | [`Ruler`], [`Timeline`] (clips + automation lanes), [`TrackHeader`], [`VelocityLane`] |
 //! | Layout | [`Chassis`], [`Module`], [`ChannelStrip`], [`TransportBar`], [`PresetBar`], [`caption`] |
 
 pub mod icons;
@@ -56,6 +57,7 @@ pub mod prelude {
         EqEditor, Fader, FilterKind, FilterRange, Goniometer, Icon, IconButton, Keyboard, Knob, LabelSide, Led, LevelFader, LfoDisplay,
         LfoShape, MacroRing, Meter, ModMatrix, Module, Multiband, NoteEvent, NumberBox, Palette, PianoRoll, PillButton, PresetAction,
         PresetBar, RailSelector, RangeSlider, Scale, Scope, Segmented, Selector, StepSequencer, Switch, Theme, ToggleChip,
-        TransportBar, Tuner, ValueDisplay, VuMeter, WaveformView, WavetableView, Wheel, XyPad,
+        TransportBar, Tuner, ValueDisplay, VuMeter, WaveformView, WavetableView, Wheel, XyPad, Ruler, Timeline, TimelineView,
+        TimelineClip, TimelineEvent, TimelineTool, Lane, AutoPoint, ClipContent, TrackHeader, VelocityLane,
     };
 }

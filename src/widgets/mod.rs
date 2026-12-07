@@ -39,3 +39,8 @@ pub use transport::{NumberBox, RangeSlider, Transport, TransportAction, Transpor
 pub use waveform::WaveformView;
 mod wavetable;
 pub use wavetable::WavetableView;
+mod arrange;
+pub use arrange::{
+    automation_value, AutoPoint, ClipContent, Lane, LaneKind, Ruler, RulerEvent, Timeline, TimelineClip, TimelineEvent, TimelineTool, TimelineView,
+    TrackHeader, TrackHeaderResponse, VelocityLane,
+};

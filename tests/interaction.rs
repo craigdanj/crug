@@ -108,3 +108,199 @@ fn every_widget_renders_with_every_skin() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Arrangement widgets
+// ---------------------------------------------------------------------------
+
+use crug::{AutoPoint, ClipContent, Note, Lane, Ruler, RulerEvent, Timeline, TimelineClip, TimelineEvent, TimelineView, TrackHeader, VelocityLane};
+
+/// Run a timeline with two clip lanes and one clip at beat 0 (lane 0) for
+/// `frames`, returning every event it reported.
+fn drive_timeline(view: &mut TimelineView, frames: Vec<Vec<Event>>) -> Vec<TimelineEvent> {
+    let ctx = Context::default();
+    let mut all = Vec::new();
+    for ev in frames {
+        frame(&ctx, ev, |ui| {
+            let mut lanes = vec![Lane::clips(60.0, Accent::BLUE), Lane::clips(60.0, Accent::ORANGE)];
+            let clips = [TimelineClip { id: 7, lane: 0, start: 0.0, len: 4.0, name: "c", color: Accent::BLUE, muted: false, selected: false, content: ClipContent::None }];
+            let (_, events) = Timeline::new(view, &mut lanes, &clips).show(ui);
+            all.extend(events);
+        });
+    }
+    all
+}
+
+/// One frame with `events`, discarding the paint output.
+fn frame(ctx: &Context, events: Vec<Event>, mut f: impl FnMut(&mut egui::Ui)) {
+    ctx.run_ui(input(events), |ui| f(ui)).textures_delta.clear();
+}
+
+fn timeline_view() -> TimelineView {
+    TimelineView { start: 0.0, px_per_beat: 20.0, beats_per_bar: 4, snap: 1.0 }
+}
+
+#[test]
+fn timeline_drag_moves_clip_on_the_grid_and_across_lanes() {
+    let mut view = timeline_view();
+    // the timeline fills the 800x600 screen from the origin
+    let grab = Pos2::new(30.0, 30.0);
+    let to = grab + Vec2::new(41.0, 60.0); // +2.05 beats, one lane down
+    let events = drive_timeline(
+        &mut view,
+        vec![vec![Event::PointerMoved(grab)], vec![press(grab, true)], vec![Event::PointerMoved(grab + Vec2::new(10.0, 0.0))], vec![Event::PointerMoved(to)], vec![press(to, false)], vec![]],
+    );
+    let last_move = events.iter().rev().find_map(|e| match e {
+        TimelineEvent::Move { id, start, lane } => Some((*id, *start, *lane)),
+        _ => None,
+    });
+    assert_eq!(last_move, Some((7, 2.0, 1)), "events: {events:?}");
+    assert!(events.contains(&TimelineEvent::DragFinished));
+}
+
+#[test]
+fn timeline_double_click_on_empty_lane_creates_a_bar() {
+    let mut view = timeline_view();
+    let p = Pos2::new(20.0 * 9.5, 90.0); // beat 9.5, lane 1
+    let mut frames = vec![vec![Event::PointerMoved(p)]];
+    for _ in 0..2 {
+        frames.push(vec![press(p, true)]);
+        frames.push(vec![press(p, false)]);
+    }
+    frames.push(vec![]);
+    let events = drive_timeline(&mut view, frames);
+    assert!(events.contains(&TimelineEvent::Create { lane: 1, start: 8.0, len: 4.0 }), "events: {events:?}");
+}
+
+#[test]
+fn timeline_ctrl_wheel_zoom_keeps_the_pointer_beat() {
+    let mut view = timeline_view();
+    view.start = 4.0;
+    let left = 0.0;
+    let x = 300.0;
+    let before = view.beat_of(left, x);
+    view.zoom_around(left, x, 2.0);
+    assert!((view.beat_of(left, x) - before).abs() < 1e-3);
+    assert_eq!(view.px_per_beat, 40.0);
+}
+
+#[test]
+fn automation_double_click_adds_a_point() {
+    let ctx = Context::default();
+    let mut points = vec![AutoPoint { beat: 0.0, value: 0.5 }];
+    let mut view = timeline_view();
+    let p = Pos2::new(20.0 * 6.2, 10.0); // near the top of the lane: high value
+    let mut frames = vec![vec![Event::PointerMoved(p)]];
+    for _ in 0..2 {
+        frames.push(vec![press(p, true)]);
+        frames.push(vec![press(p, false)]);
+    }
+    frames.push(vec![]);
+    for ev in frames {
+        frame(&ctx, ev, |ui| {
+            let mut lanes = vec![Lane::automation(60.0, &mut points, "Volume", Accent::GREEN, 0.5)];
+            Timeline::new(&mut view, &mut lanes, &[]).show(ui);
+        });
+    }
+    assert_eq!(points.len(), 2, "{points:?}");
+    assert_eq!(points[1].beat, 6.0);
+    assert!(points[1].value > 0.8);
+}
+
+#[test]
+fn automation_value_interpolates() {
+    let pts = [AutoPoint { beat: 0.0, value: 0.0 }, AutoPoint { beat: 4.0, value: 1.0 }];
+    assert_eq!(crug::automation_value(&pts, -1.0, 0.3), 0.0);
+    assert!((crug::automation_value(&pts, 1.0, 0.3) - 0.25).abs() < 1e-6);
+    assert_eq!(crug::automation_value(&pts, 9.0, 0.3), 1.0);
+    assert_eq!(crug::automation_value(&[], 2.0, 0.3), 0.3);
+}
+
+#[test]
+fn ruler_click_seeks_and_loop_strip_draws_a_loop() {
+    let ctx = Context::default();
+    let mut view = timeline_view();
+    let mut range = (0.0f32, 4.0f32);
+    let mut events = Vec::new();
+    // bottom half: seek to beat 10
+    let seek = Pos2::new(200.0, 28.0);
+    // top strip: drag from beat 12 to beat 16
+    let a = Pos2::new(240.0, 5.0);
+    let b = Pos2::new(320.0, 5.0);
+    for ev in [vec![Event::PointerMoved(seek)], vec![press(seek, true)], vec![press(seek, false)], vec![Event::PointerMoved(a)], vec![press(a, true)], vec![Event::PointerMoved(a + Vec2::new(10.0, 0.0))], vec![Event::PointerMoved(b)], vec![press(b, false)], vec![]] {
+        frame(&ctx, ev, |ui| {
+            let (_, e) = Ruler::new(&mut view).loop_range(&mut range, true).show(ui);
+            events.extend(e);
+        });
+    }
+    assert!(events.contains(&RulerEvent::Seek(10.0)), "{events:?}");
+    assert!(events.contains(&RulerEvent::LoopChanged));
+    assert_eq!(range, (12.0, 16.0));
+}
+
+#[test]
+fn track_header_latches_toggle() {
+    let ctx = Context::default();
+    let (mut name, mut mute, mut solo, mut arm) = ("Bass".to_string(), false, false, false);
+    let mut rect = egui::Rect::NOTHING;
+    frame(&ctx, vec![], |ui| rect = TrackHeader::new(&mut name, &mut mute, &mut solo).arm(&mut arm).show(ui).response.rect);
+    // chips start 32 pt in, below the 20 pt name row: M, S, R are 25 pt apart
+    let m = Pos2::new(rect.left() + 32.0 + 11.0, rect.top() + 4.0 + 20.0 + 3.0 + 8.0);
+    let r = m + Vec2::new(50.0, 0.0);
+    for ev in [vec![Event::PointerMoved(m)], vec![press(m, true)], vec![press(m, false)], vec![Event::PointerMoved(r)], vec![press(r, true)], vec![press(r, false)], vec![]] {
+        frame(&ctx, ev, |ui| {
+            TrackHeader::new(&mut name, &mut mute, &mut solo).arm(&mut arm).show(ui);
+        });
+    }
+    assert!(mute && arm && !solo, "mute {mute} solo {solo} arm {arm}");
+}
+
+#[test]
+fn velocity_lane_drag_sets_velocity() {
+    let mut notes = vec![Note { key: 60, start: 1.0, len: 0.5, velocity: 0.2 }, Note { key: 62, start: 3.0, len: 0.5, velocity: 0.2 }];
+    let r = drive(|ui| ui.add(VelocityLane::new(&mut notes.clone()).size(Vec2::new(444.0, 100.0)).beats(4.0)), vec![vec![]]);
+    // grid: x from left+44 to right-2 over 4 beats = 99.5 px per beat
+    let x1 = r.left() + 44.0 + 99.5;
+    let top = Pos2::new(x1, r.top() + 10.0);
+    drive(|ui| ui.add(VelocityLane::new(&mut notes).size(Vec2::new(444.0, 100.0)).beats(4.0)), vec![vec![Event::PointerMoved(top)], vec![press(top, true)], vec![press(top, false)], vec![]]);
+    assert!(notes[0].velocity > 0.85, "{:?}", notes[0]);
+    assert!((notes[1].velocity - 0.2).abs() < 1e-6, "the other note is untouched");
+}
+
+#[test]
+fn compact_selector_still_steps() {
+    let opts = ["1/16", "1/8", "1/4"];
+    let mut sel = 0usize;
+    let r = drive(|ui| ui.add(Selector::new(&mut 0, &opts).size(Vec2::new(96.0, 26.0))), vec![vec![]]);
+    let right = Pos2::new(r.right() - 8.0, r.center().y);
+    drive(|ui| ui.add(Selector::new(&mut sel, &opts).size(Vec2::new(96.0, 26.0))), vec![vec![Event::PointerMoved(right)], vec![press(right, true)], vec![press(right, false)], vec![]]);
+    assert_eq!(sel, 1);
+}
+
+#[test]
+fn arrangement_widgets_render_with_every_skin() {
+    for theme in [Theme::skeuomorphic(), Theme::flat(), Theme::skeuomorphic().with_palette(Palette::daylight())] {
+        let ctx = Context::default();
+        crug::set_theme(&ctx, theme);
+        let mut view = timeline_view();
+        let mut range = (4.0f32, 8.0f32);
+        let mut points = vec![AutoPoint { beat: 0.0, value: 0.2 }, AutoPoint { beat: 6.0, value: 0.9 }];
+        let notes = vec![Note { key: 60, start: 0.0, len: 1.0, velocity: 0.8 }, Note { key: 67, start: 1.5, len: 0.5, velocity: 0.4 }];
+        let peaks: Vec<[f32; 2]> = (0..200).map(|i| [-(i as f32 * 0.1).sin().abs(), (i as f32 * 0.1).sin().abs()]).collect();
+        let (mut name, mut m, mut s, mut r, mut a, mut vol) = ("Track".to_string(), false, true, false, true, -6.0f32);
+        let mut vel_notes = notes.clone();
+        for _ in 0..3 {
+            frame(&ctx, vec![], |ui| {
+                Ruler::new(&mut view).playhead(3.0).loop_range(&mut range, true).markers(&[(0.0, "Intro")]).show(ui);
+                TrackHeader::new(&mut name, &mut m, &mut s).arm(&mut r).automation(&mut a).volume(&mut vol).level(0.6).selected(true).show(ui);
+                let mut lanes = vec![Lane::clips(60.0, Accent::BLUE).selected(true), Lane::automation(40.0, &mut points, "Volume", Accent::GREEN, 0.5), Lane::clips(60.0, Accent::ORANGE)];
+                let clips = [
+                    TimelineClip { id: 1, lane: 0, start: 0.0, len: 4.0, name: "notes", color: Accent::BLUE, muted: false, selected: true, content: ClipContent::Notes(&notes) },
+                    TimelineClip { id: 2, lane: 2, start: 2.0, len: 6.0, name: "audio", color: Accent::ORANGE, muted: true, selected: false, content: ClipContent::Peaks { peaks: &peaks, beats_per_peak: 0.05, offset: 1.0 } },
+                ];
+                Timeline::new(&mut view, &mut lanes, &clips).playhead(3.0).loop_range(Some((4.0, 8.0))).recording(0, 4.0, 6.0).show(ui);
+                ui.add(VelocityLane::new(&mut vel_notes).beats(4.0));
+            });
+        }
+    }
+}
