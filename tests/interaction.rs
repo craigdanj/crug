@@ -304,3 +304,67 @@ fn arrangement_widgets_render_with_every_skin() {
         }
     }
 }
+
+fn param_frames(params: &mut [crug::Param], filter: &mut String, frames: Vec<Vec<Event>>) -> Vec<crug::ParamEdit> {
+    let ctx = Context::default();
+    let mut all = Vec::new();
+    for ev in frames {
+        ctx.run_ui(input(ev), |ui| {
+            all.extend(crug::ParameterList::new(params).filter(filter).size(Vec2::new(300.0, 200.0)).show(ui));
+        })
+        .textures_delta
+        .clear();
+    }
+    all
+}
+
+#[test]
+fn parameter_list_drag_and_reset() {
+    let mut params = vec![crug::Param::new(7, "Cutoff", 0.5).default_value(0.2), crug::Param::new(8, "Meter", 0.3).read_only(true)];
+    let mut filter = String::new();
+    // the first row sits under the filter box; its bar spans the middle of the row
+    let y = 8.0 + 24.0 + 10.0;
+    let at = Pos2::new(170.0, y);
+    let edits = param_frames(
+        &mut params,
+        &mut filter,
+        vec![
+            vec![],
+            vec![Event::PointerMoved(at)],
+            vec![press(at, true)],
+            vec![Event::PointerMoved(at + Vec2::new(10.0, 0.0))],
+            vec![Event::PointerMoved(at + Vec2::new(40.0, 0.0))],
+            vec![press(at + Vec2::new(40.0, 0.0), false)],
+            vec![],
+        ],
+    );
+    assert!(params[0].value > 0.5, "dragging right raises the value, got {}", params[0].value);
+    assert_eq!(edits.first(), Some(&crug::ParamEdit::Begin(7)));
+    assert_eq!(edits.last(), Some(&crug::ParamEdit::End(7)));
+    assert!(edits.iter().any(|e| matches!(e, crug::ParamEdit::Set(7, _))));
+
+    let mut frames = vec![vec![Event::PointerMoved(at)]];
+    for _ in 0..2 {
+        frames.push(vec![press(at, true)]);
+        frames.push(vec![press(at, false)]);
+    }
+    frames.push(vec![]);
+    param_frames(&mut params, &mut filter, frames);
+    assert!((params[0].value - 0.2).abs() < 1e-4, "double click restores the default, got {}", params[0].value);
+}
+
+#[test]
+fn parameter_list_filters_and_ignores_read_only() {
+    let mut params = vec![crug::Param::new(1, "Attack", 0.5), crug::Param::new(2, "Output level", 0.4).read_only(true)];
+    let mut filter = "output".to_string();
+    // with the filter, the read-only row is the first one
+    let at = Pos2::new(170.0, 8.0 + 24.0 + 10.0);
+    let edits = param_frames(
+        &mut params,
+        &mut filter,
+        vec![vec![], vec![Event::PointerMoved(at)], vec![press(at, true)], vec![Event::PointerMoved(at + Vec2::new(50.0, 0.0))], vec![press(at, false)]],
+    );
+    assert!(edits.is_empty(), "read-only rows can't be edited: {edits:?}");
+    assert_eq!(params[1].value, 0.4);
+    assert_eq!(params[0].value, 0.5);
+}

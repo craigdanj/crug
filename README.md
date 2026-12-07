@@ -109,6 +109,7 @@ Module::new("SUB 1")
 | `Timeline` | Clip lanes and automation lanes under one grid. Move (across lanes), trim, Alt-drag duplicate, split (Alt-click or scissors), pencil, marquee, MIDI and audio previews, recording overlay. Reports `TimelineEvent`s; your model stays yours |
 | `TrackHeader` | Colour tab, icon, rename on double-click, M / S / R / A latches, volume slider, meter |
 | `VelocityLane` | Velocity stalks under a `PianoRoll`; drag to draw |
+| `ParameterList` | Filterable rows of name, value bar and readout; for hosted plug-ins and other devices with many parameters. Reports `ParamEdit` begin / set / end gestures |
 
 ```rust
 let mut lanes = vec![Lane::clips(60.0, Accent::BLUE), Lane::automation(46.0, &mut points, "Volume", Accent::GREEN, 0.5)];

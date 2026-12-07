@@ -13,6 +13,7 @@
 - `Selector`: single-line toolbar layout below 34 pt tall (`‹ caption  value ›`).
 - Icons: `Waveform`, `Keys`, `Drum`, `Automation`, `Scissors`, `Magnet`, `Pencil`, `Folder`, `Sliders`, `Trash`, `Copy`, `Undo`, `Redo`.
 - Showcase page: Arrange.
+- `ParameterList`: filterable rows of name, value bar and readout for devices with many parameters, such as hosted plug-ins. Drag (Shift for fine), click to jump, double-click for the default; read-only rows; reports `ParamEdit::{Begin, Set, End}` gestures; only visible rows are laid out.
 
 ### Fixed
 - Knobs, faders and value displays no longer rewrite their value (and report `changed()`) on frames with no input. Round-tripping through the normalised position nudged values by float error every frame, most visibly on logarithmic knobs.

@@ -44,3 +44,5 @@ pub use arrange::{
     automation_value, AutoPoint, ClipContent, Lane, LaneKind, Ruler, RulerEvent, Timeline, TimelineClip, TimelineEvent, TimelineTool, TimelineView,
     TrackHeader, TrackHeaderResponse, VelocityLane,
 };
+mod params;
+pub use params::{Param, ParamEdit, ParameterList};
