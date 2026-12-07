@@ -34,6 +34,7 @@
 //! | Metering | [`Meter`], [`VuMeter`], [`CorrelationMeter`], [`Goniometer`], [`Tuner`], [`Analyzer`], [`Multiband`], [`Scope`] |
 //! | Editors | [`EqEditor`], [`CompressorCurve`], [`EnvelopeEditor`], [`LfoDisplay`], [`XyPad`], [`FilterRange`], [`WaveformView`] |
 //! | Instruments | [`StepSequencer`], [`DrumPads`], [`ModMatrix`], [`Keyboard`], [`PianoRoll`] |
+//! | Parameters | [`ParameterList`] (filterable rows for hosted plug-ins) |
 //! | Arrangement | [`Ruler`], [`Timeline`] (clips + automation lanes), [`TrackHeader`], [`VelocityLane`] |
 //! | Layout | [`Chassis`], [`Module`], [`ChannelStrip`], [`TransportBar`], [`PresetBar`], [`caption`] |
 
@@ -59,5 +60,6 @@ pub mod prelude {
         PresetBar, RailSelector, RangeSlider, Scale, Scope, Segmented, Selector, StepSequencer, Switch, Theme, ToggleChip,
         TransportBar, Tuner, ValueDisplay, VuMeter, WaveformView, WavetableView, Wheel, XyPad, Ruler, Timeline, TimelineView,
         TimelineClip, TimelineEvent, TimelineTool, Lane, AutoPoint, ClipContent, TrackHeader, VelocityLane,
+        Param, ParamEdit, ParameterList,
     };
 }
