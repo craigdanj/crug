@@ -2,6 +2,18 @@
 
 ## 0.1.0 — unreleased
 
+### Added — for DAWs (built for Cadence)
+- `TimelineView`: shared scroll/zoom/snap mapping between beats and screen space; Ctrl/⌘ + wheel zooms around the pointer, horizontal wheel scrolls.
+- `Ruler`: bar/beat ruler with markers, a loop strip (draw, move and resize the loop; double-click toggles it) and click/drag seeking.
+- `Timeline`: multi-lane arrangement with clip lanes and breakpoint automation lanes under one grid. Move clips (across lanes too), trim either edge, Alt-drag to duplicate, Alt-click or the scissors tool to split, pencil tool to draw clips, marquee selection, double-click to create/open, right-click context events. Clips show MIDI note or audio peak previews. Reports `TimelineEvent`s instead of owning data. `Timeline::recording` draws a growing take; `Timeline::height` bounds it.
+- `AutoPoint` and `automation_value` for breakpoint curves.
+- `TrackHeader`: colour tab, kind icon, double-click-to-rename name, M / S / R / A latches, inline volume slider and level meter.
+- `VelocityLane`: drawable velocity stalks that line up under a `PianoRoll`.
+- `ChannelStrip::inline_sends`: send knobs in one row for compact mixers.
+- `Selector`: single-line toolbar layout below 34 pt tall (`‹ caption  value ›`).
+- Icons: `Waveform`, `Keys`, `Drum`, `Automation`, `Scissors`, `Magnet`, `Pencil`, `Folder`, `Sliders`, `Trash`, `Copy`, `Undo`, `Redo`.
+- Showcase page: Arrange.
+
 ### Fixed
 - Knobs, faders and value displays no longer rewrite their value (and report `changed()`) on frames with no input. Round-tripping through the normalised position nudged values by float error every frame, most visibly on logarithmic knobs.
 

@@ -199,6 +199,9 @@ impl Widget for ValueDisplay<'_> {
 
 /// A stepped selector on a backlit display: `‹  [icon]  ›` with a caption.
 /// Click the left/right half (or use arrow keys / wheel) to step.
+///
+/// Below 34 pt tall it switches to a single-line toolbar layout
+/// (`‹ caption   value ›`), which suits transport bars and device headers.
 pub struct Selector<'a> {
     selected: &'a mut usize,
     options: &'a [&'a str],
@@ -287,6 +290,30 @@ impl Widget for Selector<'_> {
             theme.skin.display(p, &look, pal);
             let lit_text = mix(tint, Color32::WHITE, 0.2);
             let hover_side = response.hover_pos().map(|p| p.x < rect.center().x);
+            // short toolbar selectors: one line, `‹ caption value ›`
+            if self.size.y < 34.0 {
+                for (left, icon) in [(true, Icon::ChevronLeft), (false, Icon::ChevronRight)] {
+                    let x = if left { rect.left() + 10.0 } else { rect.right() - 10.0 };
+                    let c = if hover_side == Some(left) { lit_text } else { alpha(mix(tint, pal.text_dim, 0.4), 0.7) };
+                    paint_icon(p, icon, Rect::from_center_size(Pos2::new(x, rect.center().y), Vec2::splat(10.0)), c);
+                }
+                let inner = rect.shrink2(Vec2::new(20.0, 0.0));
+                let font = theme.typography.value((self.size.y * 0.5).clamp(10.0, 14.0));
+                match self.caption {
+                    Some(c) => {
+                        let cap = egui::FontId::proportional(theme.typography.label_size * 0.85);
+                        p.text(Pos2::new(inner.left(), rect.center().y), Align2::LEFT_CENTER, c, cap, alpha(lit_text, 0.6));
+                        p.text(Pos2::new(inner.right(), rect.center().y), Align2::RIGHT_CENTER, name, font, lit_text);
+                    }
+                    None => {
+                        p.text(rect.center(), Align2::CENTER_CENTER, name, font, lit_text);
+                    }
+                }
+                if response.has_focus() {
+                    theme.skin.focus_ring(p, rect, look.radius, pal);
+                }
+                return response;
+            }
             for (left, icon) in [(true, Icon::ChevronLeft), (false, Icon::ChevronRight)] {
                 let x = if left { rect.left() + 13.0 } else { rect.right() - 13.0 };
                 let c = if hover_side == Some(left) { lit_text } else { alpha(mix(tint, pal.text_dim, 0.4), 0.7) };

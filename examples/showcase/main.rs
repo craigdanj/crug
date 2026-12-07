@@ -7,6 +7,7 @@
 //! cargo run --example showcase -- --screenshot out.ppm     # headless capture
 //! ```
 
+mod arrange;
 mod pages;
 
 use crug::prelude::*;
@@ -22,6 +23,7 @@ fn main() -> eframe::Result {
         Some("synth") => Page::Synth,
         Some("mixer") => Page::Mixer,
         Some("editors") => Page::Editors,
+        Some("arrange") => Page::Arrange,
         _ if args.iter().any(|a| a == "--gallery") => Page::Gallery,
         _ => Page::Plugin,
     };
@@ -50,16 +52,18 @@ enum Page {
     Synth,
     Mixer,
     Editors,
+    Arrange,
     Gallery,
 }
 
 impl Page {
-    const ALL: [(Page, &'static str); 6] = [
+    const ALL: [(Page, &'static str); 7] = [
         (Page::Plugin, "Plugin"),
         (Page::Dynamics, "Dynamics"),
         (Page::Synth, "Synth"),
         (Page::Mixer, "Mixer"),
         (Page::Editors, "Editors"),
+        (Page::Arrange, "Arrange"),
         (Page::Gallery, "Gallery"),
     ];
     fn height(self) -> f32 {
@@ -114,6 +118,7 @@ struct App {
     g_sel: usize,
     g_val: f32,
     demo: pages::Demo,
+    arrange: arrange::ArrangeDemo,
 }
 
 const PRESETS: [&str; 4] = ["Bass Under Attack", "Deep Pressure", "808 Glue", "Clean Sub"];
@@ -151,6 +156,7 @@ impl App {
             g_sel: 1,
             g_val: 440.0,
             demo: pages::Demo::default(),
+            arrange: arrange::ArrangeDemo::default(),
         }
     }
 
@@ -203,6 +209,7 @@ impl eframe::App for App {
                     Page::Synth => self.demo.synth(ui, t),
                     Page::Mixer => self.demo.mixer(ui, t),
                     Page::Editors => self.demo.editors(ui, t),
+                    Page::Arrange => self.arrange.show(ui, t),
                     Page::Gallery => self.gallery(ui),
                 }
             });

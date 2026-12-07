@@ -43,6 +43,30 @@ pub enum Icon {
     Rewind,
     FastForward,
     Metronome,
+    /// Audio waveform (audio track / audio clip).
+    Waveform,
+    /// Piano keys (instrument track / MIDI clip).
+    Keys,
+    /// Drum (drum track / pattern).
+    Drum,
+    /// Automation curve.
+    Automation,
+    /// Split / cut tool.
+    Scissors,
+    /// Snap to grid.
+    Magnet,
+    /// Draw tool.
+    Pencil,
+    /// Open / browse.
+    Folder,
+    /// Mixer (three faders).
+    Sliders,
+    Trash,
+    /// Duplicate.
+    Copy,
+    /// Undo (arrow curling left). Mirror with [`Icon::Redo`].
+    Undo,
+    Redo,
 }
 
 /// Paint `icon` centred in `rect` with `color`.
@@ -200,6 +224,92 @@ pub fn paint_icon(p: &Painter, icon: Icon, rect: Rect, color: Color32) {
                     egui::StrokeKind::Middle,
                 );
             }
+        }
+        Icon::Waveform => {
+            let hs = [0.25, 0.6, 0.9, 0.45, 0.75, 0.3, 0.55, 0.2];
+            for (i, h) in hs.iter().enumerate() {
+                let x = -0.8 + 1.6 * i as f32 / (hs.len() - 1) as f32;
+                line(pt(x, -h), pt(x, *h));
+            }
+        }
+        Icon::Keys => {
+            p.rect_stroke(Rect::from_center_size(c, Vec2::new(r * 1.7, r * 1.3)), r * 0.12, st, egui::StrokeKind::Middle);
+            for x in [-0.28, 0.28] {
+                line(pt(x, -0.65), pt(x, 0.65));
+            }
+            for x in [-0.56, 0.0, 0.56] {
+                p.rect_filled(Rect::from_center_size(pt(x, -0.22), Vec2::new(r * 0.26, r * 0.85)), 1.0, color);
+            }
+        }
+        Icon::Drum => {
+            p.add(Shape::ellipse_stroke(pt(0.0, -0.35), Vec2::new(r * 0.8, r * 0.28), st));
+            line(pt(-0.8, -0.35), pt(-0.8, 0.45));
+            line(pt(0.8, -0.35), pt(0.8, 0.45));
+            let pts = (0..=16).map(|i| { let a = PI * i as f32 / 16.0; pt(-0.8 * a.cos(), 0.45 + 0.28 * a.sin()) }).collect();
+            p.add(Shape::line(pts, st));
+            line(pt(-0.95, -0.95), pt(-0.2, -0.45));
+            line(pt(0.95, -0.95), pt(0.2, -0.45));
+        }
+        Icon::Automation => {
+            poly(vec![pt(-0.9, 0.5), pt(-0.35, 0.5), pt(0.1, -0.45), pt(0.9, -0.45)], false, color);
+            for (x, y) in [(-0.35, 0.5), (0.1, -0.45)] {
+                p.circle_filled(pt(x, y), w * 1.3, color);
+            }
+        }
+        Icon::Scissors => {
+            p.circle_stroke(pt(-0.45, 0.55), r * 0.28, st);
+            p.circle_stroke(pt(0.45, 0.55), r * 0.28, st);
+            line(pt(-0.3, 0.32), pt(0.5, -0.85));
+            line(pt(0.3, 0.32), pt(-0.5, -0.85));
+        }
+        Icon::Magnet => {
+            let pts = arc_points(pt(0.0, 0.05), r * 0.55, 0.0, PI);
+            let mut path = vec![pt(-0.55, -0.75)];
+            path.extend(pts.into_iter().rev());
+            path.push(pt(0.55, -0.75));
+            p.add(Shape::line(path, Stroke::new(w * 1.8, color)));
+            for sx in [-0.55, 0.55] {
+                line(pt(sx - 0.18, -0.55), pt(sx + 0.18, -0.55));
+            }
+        }
+        Icon::Pencil => {
+            poly(vec![pt(-0.75, 0.75), pt(-0.65, 0.35), pt(0.45, -0.75), pt(0.75, -0.45), pt(-0.35, 0.65)], true, Color32::TRANSPARENT);
+            line(pt(0.25, -0.55), pt(0.55, -0.25));
+        }
+        Icon::Folder => {
+            poly(vec![pt(-0.85, -0.6), pt(-0.3, -0.6), pt(-0.15, -0.4), pt(0.85, -0.4), pt(0.85, 0.65), pt(-0.85, 0.65)], true, Color32::TRANSPARENT);
+        }
+        Icon::Sliders => {
+            for (x, y) in [(-0.5, 0.3), (0.0, -0.35), (0.5, 0.1)] {
+                line(pt(x, -0.8), pt(x, 0.8));
+                p.rect_filled(Rect::from_center_size(pt(x, y), Vec2::new(r * 0.42, r * 0.22)), 1.0, color);
+            }
+        }
+        Icon::Trash => {
+            line(pt(-0.75, -0.55), pt(0.75, -0.55));
+            line(pt(-0.25, -0.75), pt(0.25, -0.75));
+            poly(vec![pt(-0.55, -0.55), pt(-0.42, 0.8), pt(0.42, 0.8), pt(0.55, -0.55)], false, color);
+            for x in [-0.15, 0.15] {
+                line(pt(x, -0.3), pt(x, 0.55));
+            }
+        }
+        Icon::Copy => {
+            p.rect_stroke(Rect::from_min_max(pt(-0.75, -0.35), pt(0.35, 0.8)), r * 0.1, st, egui::StrokeKind::Middle);
+            poly(vec![pt(-0.35, -0.55), pt(-0.35, -0.8), pt(0.75, -0.8), pt(0.75, 0.4), pt(0.55, 0.4)], false, color);
+        }
+        Icon::Undo | Icon::Redo => {
+            let d = if icon == Icon::Undo { 1.0 } else { -1.0 };
+            let pts: Vec<Pos2> = (0..=20)
+                .map(|i| {
+                    let a = -PI * 0.5 + PI * i as f32 / 20.0;
+                    pt(d * (0.05 + 0.55 * a.cos()), 0.1 + 0.5 * a.sin())
+                })
+                .collect();
+            let mut path = vec![pt(-0.7 * d, -0.4)];
+            path.extend(pts);
+            path.push(pt(-0.5 * d, 0.6));
+            p.add(Shape::line(path, st));
+            poly(vec![pt(-0.45 * d, -0.7), pt(-0.8 * d, -0.4), pt(-0.45 * d, -0.1)], false, color);
         }
     }
 }
