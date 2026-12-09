@@ -288,6 +288,36 @@ pub struct LedLook {
     pub level: f32,
 }
 
+/// Two-position switch ([`Switch`](crate::Switch)).
+#[derive(Clone, Copy, Debug)]
+pub struct SwitchLook {
+    pub rect: Rect,
+    pub on: bool,
+    /// Animated position, 0 = off … 1 = on.
+    pub t: f32,
+    pub accent: Color32,
+    pub state: Interaction,
+}
+
+/// Analogue needle meter ([`VuMeter`](crate::VuMeter)).
+#[derive(Clone, Debug)]
+pub struct VuLook<'a> {
+    pub rect: Rect,
+    /// Needle position, normalised along the scale (may overshoot slightly).
+    pub needle: f32,
+    /// Position of 0 VU on the scale; everything above it is the red zone.
+    pub zero: f32,
+    /// Scale marks: position and label (empty for a plain tick).
+    pub marks: &'a [(f32, &'a str)],
+    pub label: &'a str,
+    /// Backlight colour.
+    pub tint: Color32,
+    /// Peak lamp lit.
+    pub peak: bool,
+    pub scale_font: egui::FontId,
+    pub label_font: egui::FontId,
+}
+
 /// How every crug control is drawn. See the [module docs](self).
 pub trait Skin: Send + Sync + 'static {
     /// Human-readable name ("skeuomorphic", "flat", …).
@@ -337,6 +367,16 @@ pub trait Skin: Send + Sync + 'static {
     /// Rail selector (MID / SIDE / STEREO …).
     fn rail(&self, p: &Painter, r: &RailLook<'_>, pal: &Palette) {
         basic::rail(p, r, pal)
+    }
+
+    /// Two-position switch.
+    fn switch(&self, p: &Painter, s: &SwitchLook, pal: &Palette) {
+        basic::switch(self, p, s, pal)
+    }
+
+    /// Analogue VU meter: face, scale, needle and peak lamp.
+    fn vu_meter(&self, p: &Painter, v: &VuLook<'_>, pal: &Palette) {
+        basic::vu_meter(self, p, v, pal)
     }
 
     /// Indicator LED.

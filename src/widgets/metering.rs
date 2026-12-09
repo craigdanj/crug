@@ -1,8 +1,7 @@
-use crate::paint::{alpha, arc, engraved_text, glow_line, mix, shade, soft_circle};
-use crate::skin::{DisplayLook, Interaction, LedLook, MeterLook, Orientation, PadKind, PadLook, SurfaceKind, SurfaceLook};
+use crate::paint::{alpha, engraved_text, glow_line, mix, shade, soft_circle};
+use crate::skin::{DisplayLook, Interaction, MeterLook, Orientation, PadKind, PadLook, SurfaceKind, SurfaceLook, VuLook};
 use crate::Accent;
 use egui::{Align2, Color32, CursorIcon, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2, Widget, WidgetInfo};
-use std::f32::consts::TAU;
 use std::ops::RangeInclusive;
 
 // ---------------------------------------------------------------------------
@@ -218,41 +217,22 @@ impl Widget for VuMeter {
         let pal = &theme.palette;
         let (rect, response) = ui.allocate_exact_size(self.size, Sense::hover());
         if ui.is_rect_visible(rect) {
-            let p = ui.painter();
-            let tint = self.tint.unwrap_or(Color32::from_rgb(255, 196, 120));
-            theme.skin.display(p, &DisplayLook { rect, radius: 10.0, tint, lit: true, state: Interaction::idle() }, pal);
-            let pivot = Pos2::new(rect.center().x, rect.bottom() + rect.height() * 0.25);
-            let rad = rect.height() * 0.9;
-            let half = 0.105 * TAU;
-            let ang = |t: f32| -0.25 * TAU - half + 2.0 * half * t;
-            let ink = mix(tint, Color32::WHITE, 0.4);
-            let red = Color32::from_rgb(255, 90, 70);
-            let p2 = p.with_clip_rect(rect.shrink(3.0));
-            arc(&p2, pivot, rad, ang(0.0), ang(vu_pos(0.0)), Stroke::new(1.5, alpha(ink, 0.8)));
-            arc(&p2, pivot, rad, ang(vu_pos(0.0)), ang(1.0), Stroke::new(4.0, alpha(red, 0.85)));
-            let f = FontId::proportional(theme.typography.scale_size);
-            for (db, l) in [(-20.0, "20"), (-10.0, "10"), (-7.0, "7"), (-5.0, "5"), (-3.0, "3"), (-2.0, ""), (-1.0, ""), (0.0, "0"), (1.0, ""), (2.0, ""), (3.0, "+3")] {
-                let a = ang(vu_pos(db));
-                let d = Vec2::angled(a);
-                let c = if db > 0.0 { red } else { ink };
-                p2.line_segment([pivot + d * rad, pivot + d * (rad + 7.0)], Stroke::new(1.3, c));
-                if !l.is_empty() {
-                    p2.text(pivot + d * (rad + 15.0), Align2::CENTER_CENTER, l, f.clone(), c);
-                }
-            }
-            p2.text(Pos2::new(rect.center().x, rect.bottom() - rect.height() * 0.3), Align2::CENTER_CENTER, &self.label, theme.typography.heading(0.8), alpha(ink, 0.8));
-            // needle
-            let a = ang(vu_pos(self.db));
-            let tip = pivot + Vec2::angled(a) * (rad + 10.0);
-            let base = pivot + Vec2::angled(a) * (rect.height() * 0.4);
-            p2.line_segment([base + Vec2::new(1.5, 2.0), tip + Vec2::new(1.5, 2.0)], Stroke::new(2.0, Color32::from_black_alpha(90)));
-            p2.line_segment([base, tip], Stroke::new(1.6, Color32::from_rgb(30, 26, 24)));
-            // pivot cover
-            let cover = Rect::from_min_max(Pos2::new(rect.left(), rect.bottom() - rect.height() * 0.14), rect.max).shrink(2.0);
-            theme.skin.surface(p, &SurfaceLook { rect: cover, radius: 6.0, kind: SurfaceKind::Module }, pal);
-            if self.peak {
-                theme.skin.led(p, &LedLook { center: Pos2::new(rect.right() - 16.0, rect.top() + 16.0), radius: 4.0, color: red, level: 1.0 }, pal);
-            }
+            let marks: Vec<(f32, &str)> = [(-20.0, "20"), (-10.0, "10"), (-7.0, "7"), (-5.0, "5"), (-3.0, "3"), (-2.0, ""), (-1.0, ""), (0.0, "0"), (1.0, ""), (2.0, ""), (3.0, "+3")]
+                .iter()
+                .map(|(db, l)| (vu_pos(*db), *l))
+                .collect();
+            let look = VuLook {
+                rect,
+                needle: vu_pos(self.db),
+                zero: vu_pos(0.0),
+                marks: &marks,
+                label: &self.label,
+                tint: self.tint.unwrap_or(Color32::from_rgb(255, 196, 120)),
+                peak: self.peak,
+                scale_font: FontId::proportional(theme.typography.scale_size),
+                label_font: theme.typography.heading(0.8),
+            };
+            theme.skin.vu_meter(ui.painter(), &look, pal);
         }
         response
     }
