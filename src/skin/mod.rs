@@ -32,9 +32,11 @@
 pub mod basic;
 mod flat;
 mod skeuo;
+mod vintage;
 
 pub use flat::FlatSkin;
 pub use skeuo::SkeuoSkin;
+pub use vintage::VintageSkin;
 
 use crate::Palette;
 use egui::{Color32, Painter, Pos2, Rect, Response, Stroke, StrokeKind};

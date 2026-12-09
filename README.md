@@ -11,6 +11,7 @@ cargo run --example showcase                                   # plugin front pa
 cargo run --example showcase -- --page dynamics --palette graphite
 cargo run --example showcase -- --page synth     # also: mixer, editors, arrange, gallery
 cargo run --example showcase -- --skin flat
+cargo run --example showcase -- --skin vintage --page console
 cargo test
 ```
 
@@ -148,6 +149,7 @@ Helpers: `compressor_gain`, `EqBand::response_db`, `LfoShape::eval`, `note_name`
 ```rust
 crug::set_theme(ctx, Theme::skeuomorphic());                               // default
 crug::set_theme(ctx, Theme::flat());                                       // minimal
+crug::set_theme(ctx, Theme::vintage());                                    // valve console
 crug::set_theme(ctx, Theme::skeuomorphic().with_palette(Palette::graphite())); // re-colour (also amber, daylight)
 
 // one panel in a different theme
@@ -159,6 +161,18 @@ crug::with_theme(ui, Theme::flat(), |ui| { /* … */ });
 ```rust
 Theme::skeuomorphic().with_skin(crug::skin::SkeuoSkin { glow_strength: 0.4, ..Default::default() })
 ```
+
+### Vintage
+
+![The vintage skin](docs/vintage.png)
+
+`Theme::vintage()` is a valve mastering console: brushed gunmetal panels held on by brass screws, walnut end cheeks, knurled bakelite knobs, chrome bat-handle toggles, chrome-capped faders, jewel pilot lamps and cream backlit VU meters, all lit in amber. It comes with its own palette (`Palette::vintage()`), and `VintageSkin` has fields you can adjust:
+
+```rust
+Theme::vintage().with_skin(crug::skin::VintageSkin { metal_caps: true, cheeks: false, ..Default::default() })
+```
+
+`metal_caps` gives medium and large knobs spun-aluminium caps; leave it off if your knobs show their value inside the cap. Decorative artwork such as the tube grille in the screenshot belongs to the app (see `examples/showcase/console.rs`), not the skin.
 
 ### Writing a skin
 
