@@ -4,10 +4,12 @@
 //! ```text
 //! cargo run --example showcase
 //! cargo run --example showcase -- --gallery
+//! cargo run --example showcase -- --skin vintage --page console
 //! cargo run --example showcase -- --screenshot out.ppm     # headless capture
 //! ```
 
 mod arrange;
+mod console;
 mod pages;
 
 use crug::prelude::*;
@@ -24,11 +26,13 @@ fn main() -> eframe::Result {
         Some("mixer") => Page::Mixer,
         Some("editors") => Page::Editors,
         Some("arrange") => Page::Arrange,
+        Some("console") => Page::Console,
         _ if args.iter().any(|a| a == "--gallery") => Page::Gallery,
         _ => Page::Plugin,
     };
-    let palette = arg("--palette").and_then(|p| PALETTES.iter().position(|n| n.eq_ignore_ascii_case(&p))).unwrap_or(0);
-    let skin = if arg("--skin").as_deref() == Some("flat") { 1 } else { 0 };
+    let skin = arg("--skin").and_then(|s| SKINS.iter().position(|n| n.eq_ignore_ascii_case(&s))).unwrap_or(0);
+    let default_palette = if skin == 2 { 4 } else { 0 };
+    let palette = arg("--palette").and_then(|p| PALETTES.iter().position(|n| n.eq_ignore_ascii_case(&p))).unwrap_or(default_palette);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1460.0, page.height()]).with_title("crug showcase"),
         ..Default::default()
@@ -53,29 +57,31 @@ enum Page {
     Mixer,
     Editors,
     Arrange,
+    Console,
     Gallery,
 }
 
 impl Page {
-    const ALL: [(Page, &'static str); 7] = [
+    const ALL: [(Page, &'static str); 8] = [
         (Page::Plugin, "Plugin"),
         (Page::Dynamics, "Dynamics"),
         (Page::Synth, "Synth"),
         (Page::Mixer, "Mixer"),
         (Page::Editors, "Editors"),
         (Page::Arrange, "Arrange"),
+        (Page::Console, "Console"),
         (Page::Gallery, "Gallery"),
     ];
     fn height(self) -> f32 {
         match self {
             Page::Plugin => 840.0,
-            Page::Gallery => 840.0,
             _ => 1080.0,
         }
     }
 }
 
-const PALETTES: [&str; 4] = ["Slate", "Graphite", "Amber", "Daylight"];
+const PALETTES: [&str; 5] = ["Slate", "Graphite", "Amber", "Daylight", "Vintage"];
+const SKINS: [&str; 3] = ["Skeuomorphic", "Flat", "Vintage"];
 
 struct Sub {
     on: bool,
@@ -119,6 +125,7 @@ struct App {
     g_val: f32,
     demo: pages::Demo,
     arrange: arrange::ArrangeDemo,
+    console: console::Console,
 }
 
 const PRESETS: [&str; 4] = ["Bass Under Attack", "Deep Pressure", "808 Glue", "Clean Sub"];
@@ -157,15 +164,21 @@ impl App {
             g_val: 440.0,
             demo: pages::Demo::default(),
             arrange: arrange::ArrangeDemo::default(),
+            console: console::Console::default(),
         }
     }
 
     fn theme(&self) -> Theme {
-        let base = if self.skin == 0 { Theme::skeuomorphic() } else { Theme::flat() };
+        let base = match self.skin {
+            1 => Theme::flat(),
+            2 => Theme::vintage(),
+            _ => Theme::skeuomorphic(),
+        };
         base.with_palette(match self.palette {
             1 => Palette::graphite(),
             2 => Palette::amber(),
             3 => Palette::daylight(),
+            4 => Palette::vintage(),
             _ => Palette::slate(),
         })
     }
@@ -210,6 +223,7 @@ impl eframe::App for App {
                     Page::Mixer => self.demo.mixer(ui, t),
                     Page::Editors => self.demo.editors(ui, t),
                     Page::Arrange => self.arrange.show(ui, t),
+                    Page::Console => self.console.show(ui, t, noise),
                     Page::Gallery => self.gallery(ui),
                 }
             });
@@ -266,10 +280,14 @@ impl App {
                         }
                     });
                 egui::ComboBox::from_id_salt("skin")
-                    .selected_text(["Skeuomorphic", "Flat"][self.skin])
+                    .selected_text(SKINS[self.skin])
                     .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.skin, 0, "Skeuomorphic");
-                        ui.selectable_value(&mut self.skin, 1, "Flat");
+                        for (i, n) in SKINS.iter().enumerate() {
+                            // the vintage skin is designed around its own palette
+                            if ui.selectable_value(&mut self.skin, i, *n).changed() && i == 2 {
+                                self.palette = 4;
+                            }
+                        }
                     });
                 for (pg, name) in Page::ALL.iter().rev() {
                     ui.selectable_value(&mut self.page, *pg, *name);
@@ -371,9 +389,14 @@ impl App {
             ("Skeuomorphic · Amber", Theme::skeuomorphic().with_palette(Palette::amber())),
             ("Skeuomorphic · Daylight", Theme::skeuomorphic().with_palette(Palette::daylight())),
             ("Flat · Slate", Theme::flat()),
+            ("Vintage", Theme::vintage()),
         ];
         let t = self.t;
         ui.spacing_mut().item_spacing = Vec2::new(16.0, 16.0);
+        egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| self.gallery_grid(ui, themes, t));
+    }
+
+    fn gallery_grid(&mut self, ui: &mut egui::Ui, themes: [(&str, Theme); 5], t: f32) {
         egui::Grid::new("gallery").num_columns(2).spacing([16.0, 16.0]).show(ui, |ui| {
             for (i, (name, theme)) in themes.into_iter().enumerate() {
                 crug::with_theme(ui, theme.clone(), |ui| {

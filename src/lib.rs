@@ -8,7 +8,8 @@
 //! * **Skeuomorphic by default.** [`SkeuoSkin`](skin::SkeuoSkin) renders soft-machined
 //!   pods, sculpted knobs with glowing pointers and backlit displays.
 //!   [`FlatSkin`](skin::FlatSkin) is included as a minimal alternative and a
-//!   reference for writing your own.
+//!   reference for writing your own, and [`VintageSkin`](skin::VintageSkin)
+//!   dresses everything as a valve console.
 //! * **Palettes are data.** [`Palette`] holds every colour, so re-colouring
 //!   never needs a new skin.
 //!

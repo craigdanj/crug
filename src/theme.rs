@@ -8,11 +8,12 @@
 //! # let ctx = egui::Context::default();
 //! crug::set_theme(&ctx, crug::Theme::default());          // skeuomorphic
 //! crug::set_theme(&ctx, crug::Theme::flat());             // flat skin
+//! crug::set_theme(&ctx, crug::Theme::vintage());          // valve-console skin
 //! ```
 //!
 //! Use [`with_theme`] to render a sub-tree with a different theme.
 
-use crate::skin::{FlatSkin, SkeuoSkin, Skin};
+use crate::skin::{FlatSkin, SkeuoSkin, Skin, VintageSkin};
 use egui::{Color32, Context, FontFamily, FontId, Id, Ui};
 use std::sync::Arc;
 
@@ -107,6 +108,32 @@ impl Palette {
             shadow: Color32::from_black_alpha(170),
             accent: Color32::from_rgb(80, 200, 200),
             accents: [Color32::from_rgb(80, 200, 200), Accent::ORANGE, Accent::VIOLET, Accent::PINK],
+        }
+    }
+
+    /// Valve mastering console: brushed gunmetal, cream enamel lettering,
+    /// amber incandescent lamps and brass trim. Made for [`Theme::vintage`].
+    pub fn vintage() -> Self {
+        Self {
+            background: Color32::from_rgb(28, 29, 32),
+            chassis: Color32::from_rgb(0x23, 0x25, 0x28),
+            chassis_rim: Color32::from_rgb(96, 98, 103),
+            module: Color32::from_rgb(43, 45, 49),
+            highlight: Color32::from_rgb(112, 114, 119),
+            well: Color32::from_rgb(0x18, 0x19, 0x1B),
+            knob: Color32::from_rgb(0x18, 0x19, 0x1B),
+            screen: Color32::from_rgb(24, 18, 12),
+            grid: Color32::from_rgb(78, 58, 30),
+            text: Color32::from_rgb(0xED, 0xE5, 0xD3),
+            text_dim: Color32::from_rgb(166, 156, 136),
+            shadow: Color32::from_black_alpha(170),
+            accent: Color32::from_rgb(0xFF, 0x96, 0x00),
+            accents: [
+                Color32::from_rgb(0xFF, 0x96, 0x00),
+                Color32::from_rgb(0xC6, 0x9F, 0x60),
+                Color32::from_rgb(214, 86, 58),
+                Color32::from_rgb(120, 168, 146),
+            ],
         }
     }
 
@@ -237,6 +264,12 @@ impl Theme {
     /// Minimal flat vector skin.
     pub fn flat() -> Self {
         Self { palette: Palette::slate(), skin: Arc::new(FlatSkin), typography: Typography::default() }
+    }
+
+    /// Valve-console skin on the vintage palette: walnut cheeks, bakelite
+    /// knobs, chrome toggles, cream VU meters and amber lamps.
+    pub fn vintage() -> Self {
+        Self { palette: Palette::vintage(), skin: Arc::new(VintageSkin::default()), typography: Typography::default() }
     }
 
     pub fn with_palette(mut self, palette: Palette) -> Self {
