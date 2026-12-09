@@ -6,7 +6,8 @@
 
 use super::*;
 use crate::paint::*;
-use egui::{CornerRadius, Vec2};
+use egui::{Align2, CornerRadius, Vec2};
+use std::f32::consts::TAU;
 
 fn cr(r: f32) -> CornerRadius {
     CornerRadius::same(r.round().clamp(0.0, 255.0) as u8)
@@ -141,5 +142,60 @@ pub fn knob_mod(p: &Painter, k: &KnobLook, pal: &Palette, glow: f32) {
         }
         p.circle_filled(pt, w * 0.9, mix(k.mod_color, Color32::WHITE, 0.5));
         let _ = pal;
+    }
+}
+
+/// Default [`Skin::switch`]: a slide switch built from a well and a handle.
+pub fn switch<S: Skin + ?Sized>(skin: &S, p: &Painter, s: &SwitchLook, pal: &Palette) {
+    let rect = s.rect;
+    let r = rect.height() * 0.5;
+    skin.surface(p, &SurfaceLook { rect, radius: r, kind: SurfaceKind::Well }, pal);
+    if s.t > 0.0 {
+        let fill = Rect::from_min_max(rect.min + Vec2::splat(3.0), Pos2::new(rect.left() + 3.0 + (rect.width() - 6.0) * s.t, rect.bottom() - 3.0));
+        p.rect_filled(fill, r - 3.0, alpha(s.accent, 0.35 * s.t));
+    }
+    let x = egui::lerp(rect.left() + r..=rect.right() - r, s.t);
+    skin.handle(
+        p,
+        &HandleLook { center: Pos2::new(x, rect.center().y), radius: r - 3.0, color: if s.on { s.accent } else { pal.text_dim }, selected: false, state: s.state },
+        pal,
+    );
+}
+
+/// Angle of a normalised VU position, for a pivot below the face.
+pub fn vu_angle(t: f32) -> f32 {
+    let half = 0.105 * TAU;
+    -0.25 * TAU - half + 2.0 * half * t
+}
+
+/// Default [`Skin::vu_meter`]: a backlit display with a tinted scale.
+pub fn vu_meter<S: Skin + ?Sized>(skin: &S, p: &Painter, v: &VuLook<'_>, pal: &Palette) {
+    let rect = v.rect;
+    skin.display(p, &DisplayLook { rect, radius: 10.0, tint: v.tint, lit: true, state: Interaction::idle() }, pal);
+    let pivot = Pos2::new(rect.center().x, rect.bottom() + rect.height() * 0.25);
+    let rad = rect.height() * 0.9;
+    let ink = mix(v.tint, Color32::WHITE, 0.4);
+    let red = Color32::from_rgb(255, 90, 70);
+    let p2 = p.with_clip_rect(rect.shrink(3.0));
+    arc(&p2, pivot, rad, vu_angle(0.0), vu_angle(v.zero), Stroke::new(1.5, alpha(ink, 0.8)));
+    arc(&p2, pivot, rad, vu_angle(v.zero), vu_angle(1.0), Stroke::new(4.0, alpha(red, 0.85)));
+    for (t, l) in v.marks {
+        let d = Vec2::angled(vu_angle(*t));
+        let c = if *t > v.zero + 1e-3 { red } else { ink };
+        p2.line_segment([pivot + d * rad, pivot + d * (rad + 7.0)], Stroke::new(1.3, c));
+        if !l.is_empty() {
+            p2.text(pivot + d * (rad + 15.0), Align2::CENTER_CENTER, *l, v.scale_font.clone(), c);
+        }
+    }
+    p2.text(Pos2::new(rect.center().x, rect.bottom() - rect.height() * 0.3), Align2::CENTER_CENTER, v.label, v.label_font.clone(), alpha(ink, 0.8));
+    let a = vu_angle(v.needle);
+    let tip = pivot + Vec2::angled(a) * (rad + 10.0);
+    let base = pivot + Vec2::angled(a) * (rect.height() * 0.4);
+    p2.line_segment([base + Vec2::new(1.5, 2.0), tip + Vec2::new(1.5, 2.0)], Stroke::new(2.0, Color32::from_black_alpha(90)));
+    p2.line_segment([base, tip], Stroke::new(1.6, Color32::from_rgb(30, 26, 24)));
+    let cover = Rect::from_min_max(Pos2::new(rect.left(), rect.bottom() - rect.height() * 0.14), rect.max).shrink(2.0);
+    skin.surface(p, &SurfaceLook { rect: cover, radius: 6.0, kind: SurfaceKind::Module }, pal);
+    if v.peak {
+        skin.led(p, &LedLook { center: Pos2::new(rect.right() - 16.0, rect.top() + 16.0), radius: 4.0, color: red, level: 1.0 }, pal);
     }
 }

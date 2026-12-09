@@ -1,5 +1,4 @@
-use crate::paint::alpha;
-use crate::skin::{HandleLook, Interaction, LedLook, PadKind, PadLook, RailLook, SegmentedLook, SurfaceKind, SurfaceLook};
+use crate::skin::{Interaction, LedLook, PadKind, PadLook, RailLook, SegmentedLook, SwitchLook};
 use egui::{Align2, Color32, FontId, Key, Pos2, Rect, Response, Role, Sense, Ui, Vec2, Widget, WidgetInfo};
 use std::f32::consts::PI;
 
@@ -278,20 +277,8 @@ impl Widget for Switch<'_> {
         response.widget_info(|| WidgetInfo::selected(Role::Switch, ui.is_enabled(), on, ""));
         let t = ui.ctx().animate_bool(response.id, on);
         if ui.is_rect_visible(rect) {
-            let p = ui.painter();
-            let accent = self.accent.unwrap_or(pal.accent);
-            let r = rect.height() * 0.5;
-            theme.skin.surface(p, &SurfaceLook { rect, radius: r, kind: SurfaceKind::Well }, pal);
-            if t > 0.0 {
-                let fill = Rect::from_min_max(rect.min + Vec2::splat(3.0), Pos2::new(rect.left() + 3.0 + (rect.width() - 6.0) * t, rect.bottom() - 3.0));
-                p.rect_filled(fill, r - 3.0, alpha(accent, 0.35 * t));
-            }
-            let x = egui::lerp(rect.left() + r..=rect.right() - r, t);
-            theme.skin.handle(
-                p,
-                &HandleLook { center: Pos2::new(x, rect.center().y), radius: r - 3.0, color: if on { accent } else { pal.text_dim }, selected: false, state: Interaction::from_response(&response) },
-                pal,
-            );
+            let look = SwitchLook { rect, on, t, accent: self.accent.unwrap_or(pal.accent), state: Interaction::from_response(&response) };
+            theme.skin.switch(ui.painter(), &look, pal);
         }
         response
     }

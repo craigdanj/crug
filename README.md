@@ -164,7 +164,7 @@ Theme::skeuomorphic().with_skin(crug::skin::SkeuoSkin { glow_strength: 0.4, ..De
 
 Implement `crug::skin::Skin`. Each widget sends the skin a small `*Look` struct (geometry, normalised value, accent colour, hover/active/focus state), and the skin paints it with an egui `Painter`.
 
-Six methods are required: `surface`, `knob`, `fader`, `button`, `display` and `meter`. The rest (`handle`, `pad`, `key`, `segmented`, `rail`, `led`, `glow`, `label_color`, `focus_ring`) have neutral defaults in `skin::basic`, so a minimal skin still draws every widget. Complex widgets such as the EQ, piano roll and mixer strip are built from these primitives, so a skin restyles them too. Methods you don't want to change can delegate to a built-in skin:
+Six methods are required: `surface`, `knob`, `fader`, `button`, `display` and `meter`. The rest (`handle`, `pad`, `key`, `segmented`, `rail`, `switch`, `vu_meter`, `led`, `glow`, `label_color`, `focus_ring`) have neutral defaults in `skin::basic`, so a minimal skin still draws every widget. Complex widgets such as the EQ, piano roll and mixer strip are built from these primitives, so a skin restyles them too. Methods you don't want to change can delegate to a built-in skin:
 
 ```rust
 use crug::skin::*;
