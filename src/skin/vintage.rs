@@ -36,6 +36,9 @@ pub struct VintageSkin {
     /// Spun-aluminium caps on medium and large knobs (black bakelite otherwise).
     /// Leave off if knobs show their value inside the cap.
     pub metal_caps: bool,
+    /// Knob drawn when a [`Knob`](crate::Knob) asks for [`KnobStyle::Default`].
+    /// Set it to `Default` too for the plain bakelite knob.
+    pub knob_style: KnobStyle,
     /// Draw toggles from the photographed lever ([`TOGGLE_UP`] / [`TOGGLE_DOWN`])
     /// instead of vector shapes.
     pub photo_toggles: bool,
@@ -49,6 +52,93 @@ pub struct VintageSkin {
 /// Photographed bat-handle toggle, lever up (on). The hex nut is centred, and
 /// sits in the same place as in [`TOGGLE_DOWN`].
 pub const TOGGLE_UP: Sprite = Sprite::new("crug/vintage/toggle-up", include_bytes!("../../assets/vintage/toggle-up.png"));
+fn circle_points(c: Pos2, r: f32, n: usize) -> Vec<Pos2> {
+    (0..n).map(|i| c + Vec2::angled(i as f32 / n as f32 * TAU) * r).collect()
+}
+
+/// Outline of a scalloped grip: `lobes` rounded lobes with narrower valleys
+/// `depth` × `r` deep, turned by `rot`.
+fn scallop_points(c: Pos2, r: f32, lobes: usize, depth: f32, rot: f32) -> Vec<Pos2> {
+    let n = lobes * 18;
+    (0..n)
+        .map(|i| {
+            let t = i as f32 / n as f32 * TAU;
+            let w = 0.5 + 0.5 * ((t - rot) * lobes as f32).cos(); // 1 on a lobe
+            let rr = r * (1.0 - depth * (1.0 - w).powi(2));
+            c + Vec2::angled(t) * rr
+        })
+        .collect()
+}
+
+/// Fill a star-shaped outline around `c`, lit from the top-left: `light` on the
+/// side facing the light, `dark` opposite.
+fn lit_disc(p: &Painter, c: Pos2, pts: &[Pos2], light: Color32, dark: Color32) {
+    let l = Vec2::new(-0.45, -0.9).normalized();
+    let mut mesh = Mesh::default();
+    mesh.vertices.push(Vertex { pos: c, uv: egui::epaint::WHITE_UV, color: mix(dark, light, 0.5) });
+    for q in pts {
+        let d = (*q - c).normalized();
+        mesh.vertices.push(Vertex { pos: *q, uv: egui::epaint::WHITE_UV, color: mix(dark, light, 0.5 + 0.5 * d.dot(l)) });
+    }
+    let n = pts.len() as u32;
+    for i in 0..n {
+        mesh.add_triangle(0, 1 + i, 1 + (i + 1) % n);
+    }
+    p.add(Shape::mesh(mesh));
+}
+
+/// Stroke an outline, bright where its edge faces the light, dark where it faces away.
+fn lit_outline(p: &Painter, c: Pos2, pts: &[Pos2], light: Color32, dark: Color32) {
+    let l = Vec2::new(-0.45, -0.9).normalized();
+    let n = pts.len();
+    for i in 0..n {
+        let (a, b) = (pts[i], pts[(i + 1) % n]);
+        let e = b - a;
+        let mut nrm = Vec2::new(e.y, -e.x).normalized();
+        if nrm.dot((a - c).normalized()) < 0.0 {
+            nrm = -nrm;
+        }
+        let f = nrm.dot(l);
+        let col = if f >= 0.0 { alpha(light, f) } else { alpha(dark, -f) };
+        p.line_segment([a, b], Stroke::new(1.2, col));
+    }
+}
+
+/// Faint concentric lathe rings.
+fn spun_rings(p: &Painter, c: Pos2, r: f32, strength: f32) {
+    let n = ((r / 1.6) as usize).max(4);
+    for j in 1..n {
+        let rr = r * j as f32 / n as f32;
+        let jitter = hash(j as f32 * 3.1); // uneven like real turning marks
+        let col = if j % 2 == 0 { Color32::from_white_alpha(((8.0 + 14.0 * jitter) * strength) as u8) } else { Color32::from_black_alpha(((6.0 + 12.0 * jitter) * strength) as u8) };
+        p.circle_stroke(c, rr, Stroke::new(0.6, col));
+    }
+}
+
+/// Spun (lathe-turned) metal disc: the anisotropic "bow-tie" highlight of
+/// brushed circular grain, plus fine lathe rings. `contrast` 0..1.
+fn spun_disc(p: &Painter, c: Pos2, r: f32, base: Color32, contrast: f32) {
+    let n = 120;
+    let hi = shade(base, 0.6 * contrast + 0.15);
+    let lo = shade(base, -0.55 * contrast);
+    let l = Vec2::new(-0.45, -0.9).normalized();
+    let mut mesh = Mesh::default();
+    mesh.vertices.push(Vertex { pos: c, uv: egui::epaint::WHITE_UV, color: mix(lo, hi, 0.55) });
+    for i in 0..n {
+        let t = i as f32 / n as f32 * TAU;
+        let d = Vec2::angled(t);
+        // highlights at ±45° from the light, darker across it, slight top-lit bias
+        let s = (2.0 * (t - 0.62 * TAU)).cos();
+        let f = (0.5 + 0.38 * s + 0.12 * d.dot(l)).clamp(0.0, 1.0);
+        mesh.vertices.push(Vertex { pos: c + d * r, uv: egui::epaint::WHITE_UV, color: mix(lo, hi, f) });
+    }
+    for i in 0..n as u32 {
+        mesh.add_triangle(0, 1 + i, 1 + (i + 1) % n as u32);
+    }
+    p.add(Shape::mesh(mesh));
+    spun_rings(p, c, r, 1.0);
+}
+
 /// Walnut veneer, grain running vertically; tiles (mirrored) in both directions.
 pub const WALNUT: Sprite = Sprite::tiling("crug/vintage/walnut", include_bytes!("../../assets/vintage/walnut.png"));
 /// Photographed bat-handle toggle, lever down (off).
@@ -65,6 +155,7 @@ impl Default for VintageSkin {
             cheek_width: 44.0,
             screws: true,
             metal_caps: false,
+            knob_style: KnobStyle::Black,
             photo_toggles: true,
             photo_wood: true,
             glow_strength: 0.8,
@@ -189,6 +280,95 @@ impl VintageSkin {
         clip.rect_filled(sheen, 0.0, Color32::from_white_alpha(10));
         p.rect_stroke(rect, r, Stroke::new(1.0, Color32::from_black_alpha(140)), egui::StrokeKind::Inside);
         let _ = pal;
+    }
+
+    /// The machined knobs: a scalloped grip (black or silver) or a chrome skirt
+    /// with a knurled collar, around a spun-metal cap. Grip, collar and pointer
+    /// turn with the value; the lighting stays fixed, top-left.
+    fn styled_knob(&self, p: &Painter, k: &KnobLook, style: KnobStyle, pal: &Palette) {
+        let (c, r) = (k.center, k.radius);
+        let a = k.angle(k.value);
+        let dir = Vec2::angled(a);
+        let rot = a + 0.25 * TAU; // 0 when the pointer is at 12 o'clock
+        let hover = if k.state.hovered && k.state.enabled { 0.06 } else { 0.0 };
+        let dim = if k.state.enabled { 0.0 } else { -0.25 };
+        let lift = hover + dim;
+        let small = k.size == KnobSize::Small;
+
+        // drop shadow and contact shadow
+        soft_circle(p, c + Vec2::new(0.0, r * 0.18), r * 1.0, self.shadow(pal, 0.9), r * 0.4);
+        p.circle_filled(c + Vec2::new(0.0, 1.0), r + 0.5, Color32::from_black_alpha(120));
+
+        let lobes = 8;
+        let (pointer_col, cap_r) = match style {
+            KnobStyle::Black => {
+                // flat black skirt, then the raised scalloped grip with a lit rim
+                lit_disc(p, c, &circle_points(c, r, 96), shade(Color32::from_gray(30), lift), shade(Color32::from_gray(6), lift));
+                p.circle_stroke(c, r - 0.5, Stroke::new(1.0, Color32::from_white_alpha(28)));
+                let outer = scallop_points(c, r * 0.9, lobes, 0.17, rot);
+                lit_disc(p, c, &outer, shade(Color32::from_gray(70), lift), shade(Color32::from_gray(4), lift));
+                let inner = scallop_points(c, r * 0.84, lobes, 0.17, rot);
+                lit_disc(p, c, &inner, shade(Color32::from_gray(34), lift), shade(Color32::from_gray(14), lift));
+                lit_outline(p, c, &outer, Color32::from_white_alpha(70), Color32::from_black_alpha(160));
+                (Color32::from_gray(236), r * 0.55)
+            }
+            KnobStyle::Silver => {
+                lit_disc(p, c, &circle_points(c, r, 96), shade(Color32::from_gray(196), lift), shade(Color32::from_gray(80), lift));
+                spun_rings(p, c, r, 0.5);
+                p.circle_stroke(c, r - 0.5, Stroke::new(1.0, Color32::from_black_alpha(90)));
+                let outer = scallop_points(c, r * 0.9, lobes, 0.17, rot);
+                lit_disc(p, c, &outer, shade(Color32::from_gray(230), lift), shade(Color32::from_gray(70), lift));
+                let inner = scallop_points(c, r * 0.84, lobes, 0.17, rot);
+                lit_disc(p, c, &inner, shade(Color32::from_gray(150), lift), shade(Color32::from_gray(118), lift));
+                lit_outline(p, c, &outer, Color32::from_white_alpha(150), Color32::from_black_alpha(140));
+                (Color32::from_gray(28), r * 0.55)
+            }
+            _ => {
+                // brass: spun chrome skirt, dark knurled collar, brass cap
+                spun_disc(p, c, r, shade(Color32::from_gray(176), lift), 0.55);
+                p.circle_stroke(c, r - 0.5, Stroke::new(1.0, Color32::from_black_alpha(110)));
+                p.circle_stroke(c, r - 1.5, Stroke::new(1.0, Color32::from_white_alpha(60)));
+                let collar = r * 0.74;
+                p.circle_filled(c, collar, shade(Color32::from_gray(36), lift));
+                let teeth = if small { 24 } else { ((collar * 2.2) as usize).clamp(28, 60) };
+                for i in 0..teeth {
+                    let t = rot + i as f32 / teeth as f32 * TAU;
+                    let d = Vec2::angled(t);
+                    let lit = 0.5 - 0.5 * d.dot(Vec2::new(0.45, 0.9).normalized());
+                    p.line_segment([c + d * collar * 0.82, c + d * (collar - 0.6)], Stroke::new(1.1, Color32::from_gray((70.0 + 120.0 * lit) as u8)));
+                }
+                p.circle_stroke(c, collar, Stroke::new(1.0, Color32::from_black_alpha(150)));
+                p.circle_stroke(c, collar * 0.82, Stroke::new(1.2, Color32::from_black_alpha(170)));
+                (Color32::from_gray(30), r * 0.6)
+            }
+        };
+
+        // spun-metal cap
+        let cap_base = match style {
+            KnobStyle::Brass => Color32::from_rgb(198, 160, 92),
+            _ => Color32::from_gray(184),
+        };
+        p.circle_filled(c + Vec2::new(0.0, 0.8), cap_r + 1.2, Color32::from_black_alpha(140));
+        if style != KnobStyle::Brass {
+            // turned groove where the cap sits in the grip
+            p.circle_stroke(c, cap_r + 1.6, Stroke::new(1.4, Color32::from_black_alpha(150)));
+        }
+        spun_disc(p, c, cap_r, shade(cap_base, lift), if small { 0.45 } else { 0.6 });
+        p.circle_stroke(c, cap_r - 0.4, Stroke::new(0.9, Color32::from_white_alpha(90)));
+
+        // engraved pointer: a groove from near the centre out over the grip
+        let pw = (r * 0.075).clamp(1.5, 3.2);
+        let from = if small { 0.12 } else { 0.08 };
+        let (p0, p1) = (c + dir * r * from, c + dir * r * 0.96);
+        let nrm = Vec2::new(-dir.y, dir.x);
+        let shadow_side = if nrm.dot(Vec2::new(0.45, 0.9)) > 0.0 { nrm } else { -nrm };
+        if style == KnobStyle::Black {
+            p.line_segment([p0 + shadow_side * 0.8, p1 + shadow_side * 0.8], Stroke::new(pw, Color32::from_black_alpha(160)));
+        } else {
+            p.line_segment([p0 + shadow_side * pw * 0.6, p1 + shadow_side * pw * 0.6], Stroke::new(pw * 0.7, Color32::from_white_alpha(110)));
+        }
+        let pointer_col = if k.state.enabled { pointer_col } else { mix(pointer_col, pal.text_dim, 0.5) };
+        p.line_segment([p0, p1], Stroke::new(pw, pointer_col));
     }
 
     /// Cheek covered in the walnut photo: a quarter of the veneer's width spans
@@ -412,6 +592,15 @@ impl Skin for VintageSkin {
         let rings = KnobLook { ticks: 0, ..*k };
         basic::knob_ring(p, &rings, pal, self.glow_strength);
         basic::knob_mod(p, k, pal, self.glow_strength);
+
+        let style = if k.style == KnobStyle::Default { self.knob_style } else { k.style };
+        if style != KnobStyle::Default {
+            self.styled_knob(p, k, style, pal);
+            if k.state.active && self.glow_strength > 0.0 {
+                p.circle_stroke(c, r + 1.5, Stroke::new(1.0, alpha(accent, 0.45 * self.glow_strength)));
+            }
+            return;
+        }
 
         // shadow
         soft_circle(p, c + Vec2::new(0.0, r * 0.2), r * 0.98, self.shadow(pal, 0.95), r * 0.45);
