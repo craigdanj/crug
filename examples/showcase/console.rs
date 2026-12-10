@@ -74,14 +74,14 @@ fn heading(ui: &mut egui::Ui, text: &str, width: f32) {
 
 /// Pilot lamp, title and a vertical toggle with its two positions above and below.
 fn toggle(ui: &mut egui::Ui, title: &str, on: &mut bool, on_label: &str, off_label: &str) {
-    ui.allocate_ui_with_layout(Vec2::new(84.0, 180.0), egui::Layout::top_down(egui::Align::Center), |ui| {
+    ui.allocate_ui_with_layout(Vec2::new(84.0, 190.0), egui::Layout::top_down(egui::Align::Center), |ui| {
         ui.set_width(84.0);
         ui.spacing_mut().item_spacing.y = 6.0;
         ui.add(Led::new(if *on { 1.0 } else { 0.0 }).color(Color32::from_rgb(255, 150, 20)).radius(6.0));
         caption(ui, title);
         ui.add_space(2.0);
         caption(ui, on_label);
-        ui.add(Switch::new(on).size(Vec2::new(30.0, 54.0)));
+        ui.add(Switch::new(on).size(Vec2::new(40.0, 64.0)));
         caption(ui, off_label);
     });
 }
