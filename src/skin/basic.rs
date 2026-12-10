@@ -146,20 +146,26 @@ pub fn knob_mod(p: &Painter, k: &KnobLook, pal: &Palette, glow: f32) {
 }
 
 /// Default [`Skin::switch`]: a slide switch built from a well and a handle.
+/// A tall rect slides up for on; a wide one slides right.
 pub fn switch<S: Skin + ?Sized>(skin: &S, p: &Painter, s: &SwitchLook, pal: &Palette) {
     let rect = s.rect;
-    let r = rect.height() * 0.5;
+    let vertical = rect.height() > rect.width();
+    let r = rect.width().min(rect.height()) * 0.5;
     skin.surface(p, &SurfaceLook { rect, radius: r, kind: SurfaceKind::Well }, pal);
     if s.t > 0.0 {
-        let fill = Rect::from_min_max(rect.min + Vec2::splat(3.0), Pos2::new(rect.left() + 3.0 + (rect.width() - 6.0) * s.t, rect.bottom() - 3.0));
+        let fill = if vertical {
+            Rect::from_min_max(Pos2::new(rect.left() + 3.0, rect.bottom() - 3.0 - (rect.height() - 6.0) * s.t), rect.max - Vec2::splat(3.0))
+        } else {
+            Rect::from_min_max(rect.min + Vec2::splat(3.0), Pos2::new(rect.left() + 3.0 + (rect.width() - 6.0) * s.t, rect.bottom() - 3.0))
+        };
         p.rect_filled(fill, r - 3.0, alpha(s.accent, 0.35 * s.t));
     }
-    let x = egui::lerp(rect.left() + r..=rect.right() - r, s.t);
-    skin.handle(
-        p,
-        &HandleLook { center: Pos2::new(x, rect.center().y), radius: r - 3.0, color: if s.on { s.accent } else { pal.text_dim }, selected: false, state: s.state },
-        pal,
-    );
+    let center = if vertical {
+        Pos2::new(rect.center().x, egui::lerp(rect.bottom() - r..=rect.top() + r, s.t))
+    } else {
+        Pos2::new(egui::lerp(rect.left() + r..=rect.right() - r, s.t), rect.center().y)
+    };
+    skin.handle(p, &HandleLook { center, radius: r - 3.0, color: if s.on { s.accent } else { pal.text_dim }, selected: false, state: s.state }, pal);
 }
 
 /// Angle of a normalised VU position, for a pivot below the face.
