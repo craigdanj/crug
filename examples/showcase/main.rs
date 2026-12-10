@@ -5,11 +5,13 @@
 //! cargo run --example showcase
 //! cargo run --example showcase -- --gallery
 //! cargo run --example showcase -- --skin vintage --page console
+//! cargo run --example showcase -- --skin sci-fi --page reverb
 //! cargo run --example showcase -- --screenshot out.ppm     # headless capture
 //! ```
 
 mod arrange;
 mod console;
+mod reverb;
 mod pages;
 
 use crug::prelude::*;
@@ -27,11 +29,17 @@ fn main() -> eframe::Result {
         Some("editors") => Page::Editors,
         Some("arrange") => Page::Arrange,
         Some("console") => Page::Console,
+        Some("reverb") => Page::Reverb,
         _ if args.iter().any(|a| a == "--gallery") => Page::Gallery,
         _ => Page::Plugin,
     };
     let skin = arg("--skin").and_then(|s| SKINS.iter().position(|n| n.eq_ignore_ascii_case(&s))).unwrap_or(0);
-    let default_palette = if skin == 2 { 4 } else { 0 };
+    // the vintage and sci-fi skins are designed around their own palettes
+    let default_palette = match skin {
+        2 => 4,
+        3 => 5,
+        _ => 0,
+    };
     let palette = arg("--palette").and_then(|p| PALETTES.iter().position(|n| n.eq_ignore_ascii_case(&p))).unwrap_or(default_palette);
     // the vintage skin's walnut cheeks widen every chassis by 2 × 44 pt
     let width = if skin == 2 { 1460.0 + 88.0 } else { 1460.0 };
@@ -60,11 +68,12 @@ enum Page {
     Editors,
     Arrange,
     Console,
+    Reverb,
     Gallery,
 }
 
 impl Page {
-    const ALL: [(Page, &'static str); 8] = [
+    const ALL: [(Page, &'static str); 9] = [
         (Page::Plugin, "Plugin"),
         (Page::Dynamics, "Dynamics"),
         (Page::Synth, "Synth"),
@@ -72,6 +81,7 @@ impl Page {
         (Page::Editors, "Editors"),
         (Page::Arrange, "Arrange"),
         (Page::Console, "Console"),
+        (Page::Reverb, "Reverb"),
         (Page::Gallery, "Gallery"),
     ];
     fn height(self) -> f32 {
@@ -82,8 +92,8 @@ impl Page {
     }
 }
 
-const PALETTES: [&str; 5] = ["Slate", "Graphite", "Amber", "Daylight", "Vintage"];
-const SKINS: [&str; 3] = ["Skeuomorphic", "Flat", "Vintage"];
+const PALETTES: [&str; 6] = ["Slate", "Graphite", "Amber", "Daylight", "Vintage", "Sci-Fi"];
+const SKINS: [&str; 4] = ["Skeuomorphic", "Flat", "Vintage", "Sci-Fi"];
 
 struct Sub {
     on: bool,
@@ -128,6 +138,7 @@ struct App {
     demo: pages::Demo,
     arrange: arrange::ArrangeDemo,
     console: console::Console,
+    reverb: reverb::Reverb,
 }
 
 const PRESETS: [&str; 4] = ["Bass Under Attack", "Deep Pressure", "808 Glue", "Clean Sub"];
@@ -167,6 +178,7 @@ impl App {
             demo: pages::Demo::default(),
             arrange: arrange::ArrangeDemo::default(),
             console: console::Console::default(),
+            reverb: reverb::Reverb::default(),
         }
     }
 
@@ -174,6 +186,7 @@ impl App {
         let base = match self.skin {
             1 => Theme::flat(),
             2 => Theme::vintage(),
+            3 => Theme::scifi(),
             _ => Theme::skeuomorphic(),
         };
         base.with_palette(match self.palette {
@@ -181,6 +194,7 @@ impl App {
             2 => Palette::amber(),
             3 => Palette::daylight(),
             4 => Palette::vintage(),
+            5 => Palette::scifi(),
             _ => Palette::slate(),
         })
     }
@@ -226,6 +240,7 @@ impl eframe::App for App {
                     Page::Editors => self.demo.editors(ui, t),
                     Page::Arrange => self.arrange.show(ui, t),
                     Page::Console => self.console.show(ui, t, noise),
+                    Page::Reverb => self.reverb.show(ui, t, noise),
                     Page::Gallery => self.gallery(ui),
                 }
             });
@@ -286,8 +301,12 @@ impl App {
                     .show_ui(ui, |ui| {
                         for (i, n) in SKINS.iter().enumerate() {
                             // the vintage skin is designed around its own palette
-                            if ui.selectable_value(&mut self.skin, i, *n).changed() && i == 2 {
-                                self.palette = 4;
+                            if ui.selectable_value(&mut self.skin, i, *n).changed() {
+                                match i {
+                                    2 => self.palette = 4,
+                                    3 => self.palette = 5,
+                                    _ => {}
+                                }
                             }
                         }
                     });
@@ -392,13 +411,14 @@ impl App {
             ("Skeuomorphic · Daylight", Theme::skeuomorphic().with_palette(Palette::daylight())),
             ("Flat · Slate", Theme::flat()),
             ("Vintage", Theme::vintage()),
+            ("Sci-Fi", Theme::scifi()),
         ];
         let t = self.t;
         ui.spacing_mut().item_spacing = Vec2::new(16.0, 16.0);
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| self.gallery_grid(ui, themes, t));
     }
 
-    fn gallery_grid(&mut self, ui: &mut egui::Ui, themes: [(&str, Theme); 5], t: f32) {
+    fn gallery_grid(&mut self, ui: &mut egui::Ui, themes: [(&str, Theme); 6], t: f32) {
         egui::Grid::new("gallery").num_columns(2).spacing([16.0, 16.0]).show(ui, |ui| {
             for (i, (name, theme)) in themes.into_iter().enumerate() {
                 crug::with_theme(ui, theme.clone(), |ui| {

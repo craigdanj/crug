@@ -31,10 +31,12 @@
 
 pub mod basic;
 mod flat;
+mod scifi;
 mod skeuo;
 mod vintage;
 
 pub use flat::FlatSkin;
+pub use scifi::SciFiSkin;
 pub use skeuo::SkeuoSkin;
 pub use vintage::{VintageSkin, TOGGLE_DOWN, TOGGLE_UP, WALNUT};
 
@@ -363,6 +365,13 @@ pub trait Skin: Send + Sync + 'static {
     /// margins so the decoration never covers the contents.
     fn chassis_inset(&self) -> f32 {
         0.0
+    }
+
+    /// Decorate the title row of a titled [`Module`](crate::Module): `band`
+    /// spans the module's full width from its top edge to just below the title.
+    /// Drawn over the module surface, under the title text. Nothing by default.
+    fn module_header(&self, p: &Painter, band: Rect, pal: &Palette) {
+        let _ = (p, band, pal);
     }
 
     /// How much glow/bloom widgets should add to curves and lit elements (0 = none).

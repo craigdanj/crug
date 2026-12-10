@@ -2,6 +2,11 @@
 
 ## 0.1.0 — unreleased
 
+### Added — sci-fi skin
+- `SciFiSkin`, `Palette::scifi` and `Theme::scifi`: a deep-space instrument panel with navy glass cards and cobalt hairlines, tick-ringed knobs with luminous value arcs, slim glowing fader rails with steel thumbs, segmented meters, scan-lined displays and a dark glass VU dial, lit in cyan, teal and cobalt. `glow_strength`, `max_radius` and `knob_ticks` can be adjusted. Its theme uses compact 15 pt module titles.
+- `Skin::module_header`: decorate the title row of a titled `Module` (the sci-fi skin draws a lit strip with a hairline under it). Does nothing by default.
+- Showcase: a Reverb page laid out for the sci-fi skin, with a 3D spectral waterfall and a draggable polar orbit, and a Sci-Fi choice for skin, palette and gallery.
+
 ### Added — vintage skin
 - `VintageSkin`, `Palette::vintage` and `Theme::vintage`: a valve-console look with brushed gunmetal panels, brass screws, walnut end cheeks, knurled bakelite knobs, chrome bat-handle toggles and chrome-capped faders, jewel pilot lamps, incandescent lamp meters and cream backlit VU meters. `metal_caps` turns on spun-aluminium knob caps; `cheeks` and `screws` can be turned off.
 - `Skin::switch` (`SwitchLook`) and `Skin::vu_meter` (`VuLook`), so skins can draw `Switch` and `VuMeter`. The defaults in `skin::basic` keep the previous look.
