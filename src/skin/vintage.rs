@@ -12,6 +12,7 @@
 
 use super::*;
 use crate::paint::*;
+use crate::sprite::Sprite;
 use egui::{epaint::Vertex, Align2, Color32, Mesh, Painter, Pos2, Rect, Shape, Stroke, Vec2};
 use std::f32::consts::{PI, TAU};
 
@@ -33,9 +34,18 @@ pub struct VintageSkin {
     /// Spun-aluminium caps on medium and large knobs (black bakelite otherwise).
     /// Leave off if knobs show their value inside the cap.
     pub metal_caps: bool,
+    /// Draw toggles from the photographed lever ([`TOGGLE_UP`] / [`TOGGLE_DOWN`])
+    /// instead of vector shapes.
+    pub photo_toggles: bool,
     /// Multiplier for incandescent glows (0 = none).
     pub glow_strength: f32,
 }
+
+/// Photographed bat-handle toggle, lever up (on). The hex nut is centred, and
+/// sits in the same place as in [`TOGGLE_DOWN`].
+pub const TOGGLE_UP: Sprite = Sprite::new("crug/vintage/toggle-up", include_bytes!("../../assets/vintage/toggle-up.png"));
+/// Photographed bat-handle toggle, lever down (off).
+pub const TOGGLE_DOWN: Sprite = Sprite::new("crug/vintage/toggle-down", include_bytes!("../../assets/vintage/toggle-down.png"));
 
 impl Default for VintageSkin {
     fn default() -> Self {
@@ -47,6 +57,7 @@ impl Default for VintageSkin {
             cheeks: true,
             screws: true,
             metal_caps: false,
+            photo_toggles: true,
             glow_strength: 0.8,
         }
     }
@@ -166,6 +177,29 @@ impl VintageSkin {
         clip.rect_filled(sheen, 0.0, Color32::from_white_alpha(10));
         p.rect_stroke(rect, r, Stroke::new(1.0, Color32::from_black_alpha(140)), egui::StrokeKind::Inside);
         let _ = pal;
+    }
+
+    /// Toggle drawn from the photographs. Tall rects stand the lever up
+    /// (down = off, up = on); wide ones turn it a quarter (left = off, right = on).
+    /// Returns `false` if the images are unavailable.
+    fn photo_switch(&self, p: &Painter, s: &SwitchLook, pal: &Palette) -> bool {
+        let rect = s.rect;
+        let vertical = rect.height() >= rect.width();
+        let sprite = if s.t >= 0.5 { TOGGLE_UP } else { TOGGLE_DOWN };
+        let Some(_) = sprite.texture(p.ctx()) else { return false };
+        let img = sprite.fit(p.ctx(), rect, !vertical);
+        let angle = if vertical { 0.0 } else { PI / 2.0 };
+        let nut = img.width().min(img.height()) * if vertical { 0.5 } else { 0.5 * img.height() / img.width() };
+        // contact shadow under the nut, then a soft silhouette of the whole switch
+        soft_circle(p, rect.center() + Vec2::new(1.0, 3.0), nut * 0.9, self.shadow(pal, 0.8), nut * 0.5);
+        for (off, a) in [(Vec2::new(2.0, 4.0), 70u8), (Vec2::new(4.0, 7.0), 40), (Vec2::new(6.0, 10.0), 20)] {
+            sprite.paint_tinted(p, img.translate(off), angle, Color32::from_black_alpha(a));
+        }
+        if s.t > 0.0 && self.glow_strength > 0.0 {
+            soft_circle(p, rect.center(), nut, alpha(s.accent, 0.18 * s.t * self.glow_strength), nut * 0.8);
+        }
+        let tint = if s.state.hovered && s.state.enabled { Color32::WHITE } else { Color32::from_gray(238) };
+        sprite.paint_tinted(p, img, angle, tint)
     }
 
     /// Recessed socket / slot.
@@ -682,6 +716,9 @@ impl Skin for VintageSkin {
     }
 
     fn switch(&self, p: &Painter, s: &SwitchLook, pal: &Palette) {
+        if self.photo_toggles && self.photo_switch(p, s, pal) {
+            return;
+        }
         // Bat-handle toggle. A tall rect swings the lever down (off) to up (on);
         // a wide one swings it left (off) to right (on).
         let rect = s.rect;

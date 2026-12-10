@@ -42,6 +42,7 @@
 pub mod icons;
 pub mod paint;
 pub mod skin;
+pub mod sprite;
 mod theme;
 mod value;
 mod widgets;

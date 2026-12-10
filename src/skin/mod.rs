@@ -36,7 +36,7 @@ mod vintage;
 
 pub use flat::FlatSkin;
 pub use skeuo::SkeuoSkin;
-pub use vintage::VintageSkin;
+pub use vintage::{VintageSkin, TOGGLE_DOWN, TOGGLE_UP};
 
 use crate::Palette;
 use egui::{Color32, Painter, Pos2, Rect, Response, Stroke, StrokeKind};
