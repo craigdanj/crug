@@ -1,5 +1,5 @@
 use crate::paint::{alpha, engraved_text};
-use crate::skin::{Interaction, KnobLook, KnobSize};
+use crate::skin::{Interaction, KnobLook, KnobSize, KnobStyle};
 use crate::value::{format_value, Continuous, Scale};
 use egui::{Align2, Color32, Pos2, Response, Sense, Ui, Vec2, Widget, WidgetInfo};
 use std::f32::consts::TAU;
@@ -26,6 +26,7 @@ pub struct Knob<'a> {
     cont: Continuous,
     diameter: f32,
     size: Option<KnobSize>,
+    style: KnobStyle,
     label: Option<String>,
     range_labels: Option<(String, String)>,
     accent: Option<Color32>,
@@ -49,6 +50,7 @@ impl<'a> Knob<'a> {
             cont: Continuous::new(range),
             diameter: 56.0,
             size: None,
+            style: KnobStyle::Default,
             label: None,
             range_labels: None,
             accent: None,
@@ -82,6 +84,12 @@ impl<'a> Knob<'a> {
     /// Override the size class the skin uses (detected from the diameter by default).
     pub fn size_class(mut self, s: KnobSize) -> Self {
         self.size = Some(s);
+        self
+    }
+    /// Ask the skin for a particular cap (black, silver or brass). Skins
+    /// without one draw their default knob.
+    pub fn style(mut self, s: KnobStyle) -> Self {
+        self.style = s;
         self
     }
     pub fn label(mut self, l: impl Into<String>) -> Self {
@@ -230,6 +238,7 @@ impl Widget for Knob<'_> {
                 sweep: 0.75 * TAU,
                 accent: self.accent.unwrap_or(pal.accent),
                 size: size_class,
+                style: self.style,
                 arc: self.arc,
                 end_dots: self.end_dots,
                 ticks: self.ticks,

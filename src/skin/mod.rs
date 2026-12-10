@@ -94,6 +94,21 @@ pub enum KnobSize {
     Large,
 }
 
+/// Which kind of cap a knob asks for. A hint: skins without matching artwork
+/// draw their usual knob. The vintage skin draws all three.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum KnobStyle {
+    /// The skin's own default knob.
+    #[default]
+    Default,
+    /// Scalloped black grip around a spun-silver cap.
+    Black,
+    /// Scalloped silver grip around a spun-silver cap.
+    Silver,
+    /// Chrome skirt, knurled collar and a spun-brass cap.
+    Brass,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct KnobLook {
     pub center: Pos2,
@@ -108,6 +123,8 @@ pub struct KnobLook {
     pub sweep: f32,
     pub accent: Color32,
     pub size: KnobSize,
+    /// Cap style requested by the widget.
+    pub style: KnobStyle,
     /// Draw a value arc around the knob.
     pub arc: bool,
     /// Draw dots at the ends (and the origin, if bipolar) of the travel.

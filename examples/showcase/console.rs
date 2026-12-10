@@ -179,20 +179,20 @@ impl Console {
                         ui.vertical(|ui| {
                             ui.horizontal(|ui| {
                                 for (i, l) in ["LOW GAIN", "MID GAIN", "HIGH GAIN"].iter().enumerate() {
-                                    ui.add(Knob::new(&mut self.eq_gain[i], -12.0..=12.0).diameter(46.0).label(*l).range_labels("-12", "+12").bipolar().default_value(0.0));
+                                    ui.add(Knob::new(&mut self.eq_gain[i], -12.0..=12.0).diameter(46.0).style(KnobStyle::Silver).label(*l).range_labels("-12", "+12").bipolar().default_value(0.0));
                                 }
                             });
                             ui.horizontal(|ui| {
                                 let ranges = [(30.0, 400.0, "30", "400"), (400.0, 4000.0, "400", "4k"), (4000.0, 20000.0, "4k", "20k")];
                                 for (i, (lo, hi, a, b)) in ranges.iter().enumerate() {
                                     let l = ["LOW FREQ", "MID FREQ", "HIGH FREQ"][i];
-                                    ui.add(Knob::new(&mut self.eq_freq[i], *lo..=*hi).logarithmic().diameter(46.0).label(l).range_labels(*a, *b));
+                                    ui.add(Knob::new(&mut self.eq_freq[i], *lo..=*hi).logarithmic().diameter(46.0).style(KnobStyle::Silver).label(l).range_labels(*a, *b));
                                 }
                             });
                         });
                         ui.vertical(|ui| {
                             ui.add_space(70.0);
-                            ui.add(Knob::new(&mut self.q, 0.3..=4.0).small().label("Q").ticks(7));
+                            ui.add(Knob::new(&mut self.q, 0.3..=4.0).small().style(KnobStyle::Brass).label("Q").ticks(7));
                         });
                     });
                 });
@@ -210,8 +210,8 @@ impl Console {
                     ui.horizontal(|ui| {
                         tube_grille(ui, Vec2::new(236.0, 214.0), 0.45 + 0.05 * self.drive);
                         ui.vertical(|ui| {
-                            ui.add(Knob::new(&mut self.drive, 0.0..=10.0).diameter(44.0).label("DRIVE").range_labels("0", "10"));
-                            ui.add(Knob::new(&mut self.warmth, 0.0..=10.0).diameter(44.0).label("WARMTH").range_labels("0", "10"));
+                            ui.add(Knob::new(&mut self.drive, 0.0..=10.0).diameter(44.0).style(KnobStyle::Brass).label("DRIVE").range_labels("0", "10"));
+                            ui.add(Knob::new(&mut self.warmth, 0.0..=10.0).diameter(44.0).style(KnobStyle::Brass).label("WARMTH").range_labels("0", "10"));
                         });
                     });
                 });
@@ -229,9 +229,9 @@ impl Console {
                         ui.add(Fader::new(&mut self.balance, -1.0..=1.0).horizontal().length(380.0).thickness(44.0).default_value(0.0));
                     });
                     ui.add_space(30.0);
-                    ui.add(Knob::new(&mut self.attack, 0.5..=100.0).logarithmic().diameter(44.0).label("ATTACK").range_labels("0.5", "100"));
-                    ui.add(Knob::new(&mut self.release, 0.05..=2.5).logarithmic().diameter(44.0).label("RELEASE").range_labels("0.05", "2.5 s"));
-                    ui.add(Knob::new(&mut self.makeup, 0.0..=12.0).diameter(44.0).label("MAKEUP GAIN").range_labels("0", "+12"));
+                    ui.add(Knob::new(&mut self.attack, 0.5..=100.0).logarithmic().diameter(44.0).style(KnobStyle::Silver).label("ATTACK").range_labels("0.5", "100"));
+                    ui.add(Knob::new(&mut self.release, 0.05..=2.5).logarithmic().diameter(44.0).style(KnobStyle::Silver).label("RELEASE").range_labels("0.05", "2.5 s"));
+                    ui.add(Knob::new(&mut self.makeup, 0.0..=12.0).diameter(44.0).style(KnobStyle::Silver).label("MAKEUP GAIN").range_labels("0", "+12"));
                     ui.add(VuMeter::new(vu[2]).label("GR dB").size(Vec2::new(130.0, 96.0)));
                 });
             });

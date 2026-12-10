@@ -179,6 +179,7 @@ fn finish(
         sweep: 0.75 * TAU,
         accent: if value.is_some() { accent.unwrap_or(pal.accent) } else { Color32::TRANSPARENT },
         size: KnobSize::Large,
+        style: crate::skin::KnobStyle::Default,
         arc: false,
         end_dots: false,
         ticks: 0,

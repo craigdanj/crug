@@ -54,7 +54,7 @@ pub use widgets::*;
 
 /// Everything you usually need: `use crug::prelude::*;`
 pub mod prelude {
-    pub use crate::skin::{KnobSize, Orientation, Skin, SurfaceKind};
+    pub use crate::skin::{KnobSize, KnobStyle, Orientation, Skin, SurfaceKind};
     pub use crate::{
         Accent, Adsr, Analyzer, Band, ChannelStrip, Chassis, CompressorCurve, CorrelationMeter, DrumPads, EnvelopeEditor, EqBand,
         EqEditor, Fader, FilterKind, FilterRange, Goniometer, Icon, IconButton, Keyboard, Knob, LabelSide, Led, LevelFader, LfoDisplay,
