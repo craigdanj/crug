@@ -91,7 +91,11 @@ impl Chassis {
     }
     pub fn show<R>(self, ui: &mut Ui, add_contents: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
         let id = ui.scope_id().with(self.id_salt);
-        surface_container(ui, id, SurfaceKind::Chassis, self.radius, self.margin, self.min_size, None, 0.0, add_contents)
+        let inset = crate::theme(ui.ctx()).skin.chassis_inset().round().clamp(0.0, 127.0) as i8;
+        let mut margin = self.margin;
+        margin.left = margin.left.saturating_add(inset);
+        margin.right = margin.right.saturating_add(inset);
+        surface_container(ui, id, SurfaceKind::Chassis, self.radius, margin, self.min_size, None, 0.0, add_contents)
     }
 }
 

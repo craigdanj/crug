@@ -36,7 +36,7 @@ mod vintage;
 
 pub use flat::FlatSkin;
 pub use skeuo::SkeuoSkin;
-pub use vintage::{VintageSkin, TOGGLE_DOWN, TOGGLE_UP};
+pub use vintage::{VintageSkin, TOGGLE_DOWN, TOGGLE_UP, WALNUT};
 
 use crate::Palette;
 use egui::{Color32, Painter, Pos2, Rect, Response, Stroke, StrokeKind};
@@ -340,6 +340,13 @@ pub trait Skin: Send + Sync + 'static {
     fn display(&self, p: &Painter, d: &DisplayLook, pal: &Palette);
 
     fn meter(&self, p: &Painter, m: &MeterLook, pal: &Palette);
+
+    /// Extra space the skin draws on each side of a [`Chassis`](crate::Chassis)
+    /// (wooden end cheeks, rack ears…). The chassis adds it to its left and right
+    /// margins so the decoration never covers the contents.
+    fn chassis_inset(&self) -> f32 {
+        0.0
+    }
 
     /// How much glow/bloom widgets should add to curves and lit elements (0 = none).
     fn glow(&self) -> f32 {

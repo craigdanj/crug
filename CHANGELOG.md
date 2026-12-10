@@ -8,6 +8,8 @@
 - `Switch` can be vertical: give it a tall size and it switches up for on. The vintage skin draws it as an up/down bat-handle toggle.
 - `sprite` module: embed PNG artwork in a skin (`Sprite`), decoded once per context with mipmaps and drawn into any rect, optionally rotated or tinted. Adds a `png` dependency.
 - The vintage skin draws its toggles from photographs of a nickel bat-handle switch (`TOGGLE_UP` / `TOGGLE_DOWN`), with a soft shadow on the panel; `photo_toggles: false` brings back the drawn lever.
+- `Skin::chassis_inset`: space a skin draws beside a `Chassis` (such as wooden cheeks); the chassis widens its side margins by it so the decoration never covers the contents.
+- The vintage skin's end cheeks are now photographed walnut veneer (`WALNUT`, a mirrored-tiling `Sprite`) with a turned-edge shade and varnish sheen, 44 pt wide by default (`cheek_width`); `photo_wood: false` brings back the drawn grain. `Sprite::tiling` and `Sprite::fill_convex` support it.
 - Showcase: a Console page laid out for the vintage skin, a Vintage choice for skin and palette, and a scrolling gallery.
 
 ### Added — for DAWs (built for Plektos)
