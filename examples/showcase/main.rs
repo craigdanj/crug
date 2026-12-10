@@ -33,8 +33,10 @@ fn main() -> eframe::Result {
     let skin = arg("--skin").and_then(|s| SKINS.iter().position(|n| n.eq_ignore_ascii_case(&s))).unwrap_or(0);
     let default_palette = if skin == 2 { 4 } else { 0 };
     let palette = arg("--palette").and_then(|p| PALETTES.iter().position(|n| n.eq_ignore_ascii_case(&p))).unwrap_or(default_palette);
+    // the vintage skin's walnut cheeks widen every chassis by 2 × 44 pt
+    let width = if skin == 2 { 1460.0 + 88.0 } else { 1460.0 };
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size([1460.0, page.height()]).with_title("crug showcase"),
+        viewport: egui::ViewportBuilder::default().with_inner_size([width, page.height()]).with_title("crug showcase"),
         ..Default::default()
     };
     eframe::run_native(

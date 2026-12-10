@@ -29,6 +29,8 @@ pub struct VintageSkin {
     pub dial: Color32,
     /// Draw walnut cheeks on the left and right of the chassis.
     pub cheeks: bool,
+    /// Width of each cheek, in points. The chassis widens its margins by this much.
+    pub cheek_width: f32,
     /// Draw brass screws in the corners of modules.
     pub screws: bool,
     /// Spun-aluminium caps on medium and large knobs (black bakelite otherwise).
@@ -37,6 +39,9 @@ pub struct VintageSkin {
     /// Draw toggles from the photographed lever ([`TOGGLE_UP`] / [`TOGGLE_DOWN`])
     /// instead of vector shapes.
     pub photo_toggles: bool,
+    /// Cover the end cheeks with the photographed walnut ([`WALNUT`])
+    /// instead of drawn grain.
+    pub photo_wood: bool,
     /// Multiplier for incandescent glows (0 = none).
     pub glow_strength: f32,
 }
@@ -44,6 +49,8 @@ pub struct VintageSkin {
 /// Photographed bat-handle toggle, lever up (on). The hex nut is centred, and
 /// sits in the same place as in [`TOGGLE_DOWN`].
 pub const TOGGLE_UP: Sprite = Sprite::new("crug/vintage/toggle-up", include_bytes!("../../assets/vintage/toggle-up.png"));
+/// Walnut veneer, grain running vertically; tiles (mirrored) in both directions.
+pub const WALNUT: Sprite = Sprite::tiling("crug/vintage/walnut", include_bytes!("../../assets/vintage/walnut.png"));
 /// Photographed bat-handle toggle, lever down (off).
 pub const TOGGLE_DOWN: Sprite = Sprite::new("crug/vintage/toggle-down", include_bytes!("../../assets/vintage/toggle-down.png"));
 
@@ -55,9 +62,11 @@ impl Default for VintageSkin {
             ink: Color32::from_rgb(38, 32, 28),
             dial: Color32::from_rgb(0xED, 0xE5, 0xD3),
             cheeks: true,
+            cheek_width: 44.0,
             screws: true,
             metal_caps: false,
             photo_toggles: true,
+            photo_wood: true,
             glow_strength: 0.8,
         }
     }
@@ -139,6 +148,9 @@ impl VintageSkin {
 
     /// Walnut end cheek with a turned profile and running grain.
     fn cheek(&self, p: &Painter, rect: Rect, r: f32, pal: &Palette) {
+        if self.photo_wood && self.photo_cheek(p, rect, r) {
+            return;
+        }
         let w = self.wood;
         // turned profile: dark edges, warm middle (3 columns of vertices)
         let xs = [rect.left(), rect.center().x, rect.right()];
@@ -177,6 +189,46 @@ impl VintageSkin {
         clip.rect_filled(sheen, 0.0, Color32::from_white_alpha(10));
         p.rect_stroke(rect, r, Stroke::new(1.0, Color32::from_black_alpha(140)), egui::StrokeKind::Inside);
         let _ = pal;
+    }
+
+    /// Cheek covered in the walnut photo: a quarter of the veneer's width spans
+    /// the cheek, the grain runs its length, and each cheek uses a different
+    /// part of the board. A turned-edge shade and varnish sheen go on top.
+    fn photo_cheek(&self, p: &Painter, rect: Rect, r: f32) -> bool {
+        let span = 0.4; // fraction of the texture's width across one cheek
+        let per_point = span / rect.width(); // texture widths per point
+        let aspect = WALNUT.aspect(p.ctx()); // width / height
+        let u0 = if hash(rect.left() * 0.37) > 0.5 { 0.08 } else { 0.62 };
+        let outline = rounded_rect_points(rect, r);
+        let ok = WALNUT.fill_convex(
+            p,
+            &outline,
+            |q| Pos2::new(u0 + (q.x - rect.left()) * per_point, (q.y - rect.top()) * per_point * aspect + u0),
+            Color32::WHITE,
+        );
+        if !ok {
+            return false;
+        }
+        // turned profile: darker towards both edges, so the cheek reads as rounded
+        let xs = [rect.left(), rect.left() + rect.width() * 0.35, rect.right()];
+        let cols = [Color32::from_black_alpha(150), Color32::from_black_alpha(0), Color32::from_black_alpha(130)];
+        let mut mesh = Mesh::default();
+        for (x, c) in xs.iter().zip(cols) {
+            mesh.vertices.push(Vertex { pos: Pos2::new(*x, rect.top() + r * 0.3), uv: egui::epaint::WHITE_UV, color: c });
+            mesh.vertices.push(Vertex { pos: Pos2::new(*x, rect.bottom() - r * 0.3), uv: egui::epaint::WHITE_UV, color: c });
+        }
+        for i in 0..2u32 {
+            let a = i * 2;
+            mesh.add_triangle(a, a + 1, a + 2);
+            mesh.add_triangle(a + 1, a + 3, a + 2);
+        }
+        p.add(Shape::mesh(mesh));
+        // satin varnish catching the light, darker at the ends
+        let sheen = Rect::from_min_max(Pos2::new(rect.left() + rect.width() * 0.25, rect.top() + r), Pos2::new(rect.left() + rect.width() * 0.42, rect.bottom() - r));
+        soft_rect(p, sheen, 2.0, Color32::from_white_alpha(14), rect.width() * 0.15);
+        rrect_gradient(p, Rect::from_min_max(rect.min, Pos2::new(rect.right(), rect.top() + rect.width())), r, Color32::from_white_alpha(10), Color32::TRANSPARENT);
+        p.rect_stroke(rect, r, Stroke::new(1.0, Color32::from_black_alpha(150)), egui::StrokeKind::Inside);
+        true
     }
 
     /// Toggle drawn from the photographs. Tall rects stand the lever up
@@ -233,6 +285,14 @@ impl Skin for VintageSkin {
         self.glow_strength
     }
 
+    fn chassis_inset(&self) -> f32 {
+        if self.cheeks {
+            self.cheek_width
+        } else {
+            0.0
+        }
+    }
+
     fn label_color(&self, on: bool, hovered: bool, accent: Color32, pal: &Palette) -> Color32 {
         if on {
             mix(accent, pal.text, 0.15)
@@ -250,7 +310,7 @@ impl Skin for VintageSkin {
                 let r = corner(rect, s.radius, 8.0);
                 soft_rect(p, rect.translate(Vec2::new(0.0, 18.0)), r, self.shadow(pal, 0.9), 50.0);
                 soft_rect(p, rect.translate(Vec2::new(0.0, 4.0)), r, self.shadow(pal, 0.6), 10.0);
-                let cw = if self.cheeks { (rect.width() * 0.026).clamp(18.0, 34.0) } else { 0.0 };
+                let cw = if self.cheeks { self.cheek_width.min(rect.width() * 0.1) } else { 0.0 };
                 let body = Rect::from_min_max(Pos2::new(rect.left() + cw, rect.top()), Pos2::new(rect.right() - cw, rect.bottom()));
                 rrect_gradient(p, body, r, mix(pal.chassis_rim, Color32::WHITE, 0.1), shade(pal.chassis_rim, -0.5));
                 let face = body.shrink(2.0);

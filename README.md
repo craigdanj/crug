@@ -172,7 +172,7 @@ Theme::skeuomorphic().with_skin(crug::skin::SkeuoSkin { glow_strength: 0.4, ..De
 Theme::vintage().with_skin(crug::skin::VintageSkin { metal_caps: true, cheeks: false, ..Default::default() })
 ```
 
-Toggles are drawn from photographs of a real nickel bat-handle switch (`photo_toggles: false` brings back the vector version). `metal_caps` gives medium and large knobs spun-aluminium caps; leave it off if your knobs show their value inside the cap. Decorative artwork such as the tube grille in the screenshot belongs to the app (see `examples/showcase/console.rs`), not the skin.
+Toggles are drawn from photographs of a real nickel bat-handle switch and the end cheeks from walnut veneer (`photo_toggles: false` / `photo_wood: false` bring back the vector versions). The cheeks are `cheek_width` (44 pt) wide; `Chassis` adds that to its side margins automatically. `metal_caps` gives medium and large knobs spun-aluminium caps; leave it off if your knobs show their value inside the cap. Decorative artwork such as the tube grille in the screenshot belongs to the app (see `examples/showcase/console.rs`), not the skin.
 
 ### Bitmap artwork
 

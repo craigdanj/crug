@@ -135,7 +135,7 @@ impl Console {
         let wob = |i: usize| -6.0 + 7.0 * noise(i, t * 3.0);
         let vu = [self.vu[0].update(wob(1), dt), self.vu[1].update(wob(2), dt), self.vu[2].update(-12.0 + 8.0 * noise(3, t), dt)];
         let amber = Color32::from_rgb(0xFF, 0x96, 0x00);
-        Chassis::new().margin(egui::Margin::symmetric(42, 22)).show(ui, |ui| {
+        Chassis::new().margin(egui::Margin::symmetric(16, 22)).show(ui, |ui| {
             ui.set_max_width(1320.0);
             ui.spacing_mut().item_spacing = Vec2::new(14.0, 14.0);
             // --- row 1: switches, VU meters, dynamics

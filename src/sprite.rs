@@ -13,7 +13,7 @@
 //! LEVER.paint(&painter, rect, 0.0);
 //! ```
 
-use egui::{emath::Rot2, Color32, ColorImage, Context, Id, Mesh, Painter, Pos2, Rect, Shape, TextureFilter, TextureHandle, TextureOptions, Vec2};
+use egui::{emath::Rot2, Color32, ColorImage, Context, Id, Mesh, Painter, Pos2, Rect, Shape, TextureFilter, TextureHandle, TextureOptions, TextureWrapMode, Vec2};
 use std::io::Cursor;
 
 /// A PNG embedded in the binary, uploaded to the GPU on first use.
@@ -22,11 +22,19 @@ pub struct Sprite {
     /// Unique name; also the texture's debug name.
     pub key: &'static str,
     pub png: &'static [u8],
+    /// Texture coordinates outside 0..1 mirror the image (for tiling textures).
+    pub mirrored_repeat: bool,
 }
 
 impl Sprite {
     pub const fn new(key: &'static str, png: &'static [u8]) -> Self {
-        Self { key, png }
+        Self { key, png, mirrored_repeat: false }
+    }
+
+    /// A texture that tiles: UVs beyond 0..1 repeat it, mirrored each time so
+    /// there is never a hard seam.
+    pub const fn tiling(key: &'static str, png: &'static [u8]) -> Self {
+        Self { key, png, mirrored_repeat: true }
     }
 
     /// The uploaded texture, or `None` if the PNG could not be decoded.
@@ -37,7 +45,8 @@ impl Sprite {
         }
         let tex = decode_png(self.png).map(|img| {
             // mipmaps keep large artwork smooth when drawn small
-            let opts = TextureOptions { mipmap_mode: Some(TextureFilter::Linear), ..TextureOptions::LINEAR };
+            let wrap_mode = if self.mirrored_repeat { TextureWrapMode::MirroredRepeat } else { TextureWrapMode::ClampToEdge };
+            let opts = TextureOptions { mipmap_mode: Some(TextureFilter::Linear), wrap_mode, ..TextureOptions::LINEAR };
             ctx.load_texture(self.key, img, opts)
         });
         ctx.data_mut(|d| d.insert_temp(id, tex.clone()));
@@ -62,6 +71,24 @@ impl Sprite {
         mesh.add_rect_with_uv(rect, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), tint);
         if angle != 0.0 {
             mesh.rotate(Rot2::from_angle(angle), rect.center());
+        }
+        p.add(Shape::mesh(mesh));
+        true
+    }
+
+    /// Fill a convex polygon with the image, `uv` giving the texture coordinate
+    /// of each point (go beyond 0..1 to tile a [`tiling`](Self::tiling) sprite).
+    pub fn fill_convex(&self, p: &Painter, pts: &[Pos2], uv: impl Fn(Pos2) -> Pos2, tint: Color32) -> bool {
+        let Some(tex) = self.texture(p.ctx()) else { return false };
+        if pts.len() < 3 {
+            return true;
+        }
+        let mut mesh = Mesh::with_texture(tex.id());
+        for q in pts {
+            mesh.vertices.push(egui::epaint::Vertex { pos: *q, uv: uv(*q), color: tint });
+        }
+        for i in 1..pts.len() as u32 - 1 {
+            mesh.add_triangle(0, i, i + 1);
         }
         p.add(Shape::mesh(mesh));
         true
