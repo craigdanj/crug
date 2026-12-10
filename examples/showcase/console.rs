@@ -72,15 +72,17 @@ fn heading(ui: &mut egui::Ui, text: &str, width: f32) {
     p.line_segment([Pos2::new(r.right() + 12.0, y), Pos2::new(rect.right() - 8.0, y)], Stroke::new(1.0, col));
 }
 
-/// Pilot lamp, title, toggle and its two positions, stacked in a fixed-width column.
+/// Pilot lamp, title and a vertical toggle with its two positions above and below.
 fn toggle(ui: &mut egui::Ui, title: &str, on: &mut bool, on_label: &str, off_label: &str) {
-    ui.allocate_ui_with_layout(Vec2::new(84.0, 130.0), egui::Layout::top_down(egui::Align::Center), |ui| {
+    ui.allocate_ui_with_layout(Vec2::new(84.0, 180.0), egui::Layout::top_down(egui::Align::Center), |ui| {
         ui.set_width(84.0);
-        ui.spacing_mut().item_spacing.y = 8.0;
+        ui.spacing_mut().item_spacing.y = 6.0;
         ui.add(Led::new(if *on { 1.0 } else { 0.0 }).color(Color32::from_rgb(255, 150, 20)).radius(6.0));
         caption(ui, title);
-        ui.add(Switch::new(on).size(Vec2::new(50.0, 28.0)));
-        caption(ui, &format!("{off_label}  ·  {on_label}"));
+        ui.add_space(2.0);
+        caption(ui, on_label);
+        ui.add(Switch::new(on).size(Vec2::new(30.0, 54.0)));
+        caption(ui, off_label);
     });
 }
 

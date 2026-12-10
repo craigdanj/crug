@@ -682,37 +682,51 @@ impl Skin for VintageSkin {
     }
 
     fn switch(&self, p: &Painter, s: &SwitchLook, pal: &Palette) {
-        // bat-handle toggle seen from above: chrome nut, lever swinging left (off) to right (on)
+        // Bat-handle toggle. A tall rect swings the lever down (off) to up (on);
+        // a wide one swings it left (off) to right (on).
         let rect = s.rect;
         let c = rect.center();
-        let rh = rect.height() * 0.5;
+        let vertical = rect.height() > rect.width();
+        let (long, short) = if vertical { (rect.height(), rect.width()) } else { (rect.width(), rect.height()) };
+        let rh = short * 0.5;
+        let on_dir = if vertical { Vec2::new(0.0, -1.0) } else { Vec2::new(1.0, 0.0) };
         // escutcheon plate
-        let plate = Rect::from_center_size(c, Vec2::new(rect.width() * 0.9, rect.height()));
+        let plate = if vertical { Rect::from_center_size(c, Vec2::new(short, long * 0.92)) } else { Rect::from_center_size(c, Vec2::new(long * 0.9, short)) };
         self.recess(p, plate, 4.0, shade(pal.well, 0.1), pal, 0.6);
-        // pilot lamp ring around the nut when on
         if s.t > 0.0 && self.glow_strength > 0.0 {
             soft_circle(p, c, rh * 0.9, alpha(s.accent, 0.3 * s.t * self.glow_strength), rh * 0.8);
         }
-        self.chrome_disc(p, c, rh * 0.72);
-        p.circle_stroke(c, rh * 0.5, Stroke::new(1.0, Color32::from_black_alpha(90)));
-        let ang = PI * (1.0 + s.t);
-        let reach = rect.width() * 0.42 * ang.cos().abs().max(0.12);
-        let dir = Vec2::new(ang.cos().signum(), 0.0);
-        let tip = c + dir * reach + Vec2::new(0.0, -rh * 0.15 * (1.0 - ang.cos().abs()));
-        // shadow, lever, ball
-        let w0 = rh * 0.62;
-        let w1 = rh * 0.42;
+        // threaded bushing and hex nut
+        self.chrome_disc(p, c, rh * 0.8);
+        let hex: Vec<Pos2> = (0..6).map(|i| c + Vec2::angled(i as f32 / 6.0 * TAU + PI / 6.0) * rh * 0.62).collect();
+        fill_convex(p, &hex, |q| mix(CHROME_HI, CHROME_LO, ((q.y - (c.y - rh)) / (2.0 * rh)).clamp(0.0, 1.0)));
+        p.add(Shape::closed_line(hex, Stroke::new(0.8, Color32::from_black_alpha(110))));
+        p.circle_filled(c, rh * 0.36, Color32::from_gray(30));
+        // lever: -1 = off, +1 = on; it foreshortens as it passes the viewer
+        let pos = 2.0 * s.t - 1.0;
+        let sign = if pos >= 0.0 { 1.0 } else { -1.0 };
+        let reach = long * 0.42 * pos.abs().max(0.14);
+        let dir = on_dir * sign;
+        let lift = if vertical { Vec2::ZERO } else { Vec2::new(0.0, -rh * 0.15 * (1.0 - pos.abs())) };
+        let tip = c + dir * reach + lift;
+        let w0 = rh * 0.5;
+        let w1 = rh * 0.34;
+        // the lever's shadow falls down and to the right
         p.line_segment([c + Vec2::new(2.0, 3.0), tip + Vec2::new(3.0, 4.0)], Stroke::new(w0, self.shadow(pal, 0.7)));
         let nperp = Vec2::new(-dir.y, dir.x);
         let quad = vec![c + nperp * w0 * 0.5, tip + nperp * w1 * 0.5, tip - nperp * w1 * 0.5, c - nperp * w0 * 0.5];
-        let top = c.y - w0 * 0.5;
-        let bot = c.y + w0 * 0.5;
-        fill_convex(p, &quad, |q| mix(CHROME_HI, CHROME_LO, ((q.y - top) / (bot - top)).clamp(0.0, 1.0)));
-        p.line_segment([c - nperp * w0 * 0.15, tip - nperp * w1 * 0.15], Stroke::new(1.0, Color32::from_white_alpha(170)));
-        disc_gradient(p, tip, w1 * 0.75, CHROME_HI, CHROME_LO);
-        p.circle_filled(tip + Vec2::new(-w1 * 0.2, -w1 * 0.25), w1 * 0.2, Color32::from_white_alpha(200));
+        // shade across the lever: lit from the upper left
+        let across = if vertical { Vec2::X } else { Vec2::Y };
+        let lo = (c - across * w0 * 0.5).to_vec2().dot(across);
+        fill_convex(p, &quad, |q| mix(CHROME_HI, CHROME_LO, ((q.to_vec2().dot(across) - lo) / w0).clamp(0.0, 1.0)));
+        p.line_segment([c - across * w0 * 0.18, tip - across * w1 * 0.18], Stroke::new(1.0, Color32::from_white_alpha(170)));
+        // ball end, bigger when it points towards the viewer
+        let ball = w1 * (0.8 + 0.25 * (1.0 - pos.abs()));
+        soft_circle(p, tip + Vec2::new(1.5, 2.5), ball, self.shadow(pal, 0.6), 3.0);
+        disc_gradient(p, tip, ball, CHROME_HI, CHROME_LO);
+        p.circle_filled(tip + Vec2::new(-ball * 0.3, -ball * 0.35), ball * 0.28, Color32::from_white_alpha(210));
         if s.state.hovered {
-            p.circle_stroke(c, rh * 0.75, Stroke::new(1.0, alpha(pal.text, 0.25)));
+            p.circle_stroke(c, rh * 0.86, Stroke::new(1.0, alpha(pal.text, 0.25)));
         }
     }
 

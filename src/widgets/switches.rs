@@ -243,7 +243,8 @@ impl Widget for RailSelector<'_> {
     }
 }
 
-/// Horizontal slide switch for a boolean.
+/// Two-position switch for a boolean. Wide by default (right = on);
+/// give it a tall [`size`](Self::size) for a vertical switch (up = on).
 pub struct Switch<'a> {
     on: &'a mut bool,
     accent: Option<Color32>,

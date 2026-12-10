@@ -5,6 +5,7 @@
 ### Added — vintage skin
 - `VintageSkin`, `Palette::vintage` and `Theme::vintage`: a valve-console look with brushed gunmetal panels, brass screws, walnut end cheeks, knurled bakelite knobs, chrome bat-handle toggles and chrome-capped faders, jewel pilot lamps, incandescent lamp meters and cream backlit VU meters. `metal_caps` turns on spun-aluminium knob caps; `cheeks` and `screws` can be turned off.
 - `Skin::switch` (`SwitchLook`) and `Skin::vu_meter` (`VuLook`), so skins can draw `Switch` and `VuMeter`. The defaults in `skin::basic` keep the previous look.
+- `Switch` can be vertical: give it a tall size and it switches up for on. The vintage skin draws it as an up/down bat-handle toggle.
 - Showcase: a Console page laid out for the vintage skin, a Vintage choice for skin and palette, and a scrolling gallery.
 
 ### Added — for DAWs (built for Plektos)
