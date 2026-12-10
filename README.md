@@ -12,6 +12,7 @@ cargo run --example showcase -- --page dynamics --palette graphite
 cargo run --example showcase -- --page synth     # also: mixer, editors, arrange, gallery
 cargo run --example showcase -- --skin flat
 cargo run --example showcase -- --skin vintage --page console
+cargo run --example showcase -- --skin sci-fi --page reverb
 cargo test
 ```
 
@@ -150,6 +151,7 @@ Helpers: `compressor_gain`, `EqBand::response_db`, `LfoShape::eval`, `note_name`
 crug::set_theme(ctx, Theme::skeuomorphic());                               // default
 crug::set_theme(ctx, Theme::flat());                                       // minimal
 crug::set_theme(ctx, Theme::vintage());                                    // valve console
+crug::set_theme(ctx, Theme::scifi());                                      // deep-space panel
 crug::set_theme(ctx, Theme::skeuomorphic().with_palette(Palette::graphite())); // re-colour (also amber, daylight)
 
 // one panel in a different theme
@@ -173,6 +175,18 @@ Theme::vintage().with_skin(crug::skin::VintageSkin { metal_caps: true, cheeks: f
 ```
 
 Knobs come in three machined styles: pick one per knob with `Knob::style(KnobStyle::Black | Silver | Brass)`. Toggles are drawn from photographs of a real nickel bat-handle switch and the end cheeks from walnut veneer (`photo_toggles: false` / `photo_wood: false` bring back the vector versions). The cheeks are `cheek_width` (44 pt) wide; `Chassis` adds that to its side margins automatically. `metal_caps` gives medium and large knobs spun-aluminium caps; leave it off if your knobs show their value inside the cap. Decorative artwork such as the tube grille in the screenshot belongs to the app (see `examples/showcase/console.rs`), not the skin.
+
+### Sci-fi
+
+![The sci-fi skin](docs/scifi.png)
+
+`Theme::scifi()` is a deep-space instrument panel: navy glass cards with cobalt hairlines and lit title strips, knobs with fine tick rings and luminous value arcs, slim glowing fader rails with steel thumbs, segmented meters, scan-lined displays and haloed handles, all in cyan, teal and cobalt on void navy (`Palette::scifi()`). `SciFiSkin` has `glow_strength`, `max_radius` (how round panels may get) and `knob_ticks`:
+
+```rust
+Theme::scifi().with_skin(crug::skin::SciFiSkin { glow_strength: 0.5, knob_ticks: false, ..Default::default() })
+```
+
+The title strips come from `Skin::module_header`, which any skin can override. The 3D waterfall and polar orbit in the screenshot are app artwork (see `examples/showcase/reverb.rs`), not part of the skin.
 
 ### Bitmap artwork
 

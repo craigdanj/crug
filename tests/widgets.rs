@@ -150,7 +150,7 @@ fn keyboard_emits_note_on_and_off() {
 
 #[test]
 fn every_new_widget_renders_with_every_skin() {
-    for theme in [Theme::skeuomorphic(), Theme::flat(), Theme::skeuomorphic().with_palette(Palette::graphite()), Theme::vintage()] {
+    for theme in [Theme::skeuomorphic(), Theme::flat(), Theme::skeuomorphic().with_palette(Palette::graphite()), Theme::vintage(), Theme::scifi()] {
         let ctx = Context::default();
         crug::set_theme(&ctx, theme);
         let (mut a, mut b, mut c, mut d) = (0.5f32, 0.2f32, -18.0f32, 4.0f32);

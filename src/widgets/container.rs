@@ -166,7 +166,13 @@ impl<'h> Module<'h> {
         let has_title = !title.is_empty();
         let header_h = if has_title || self.header.is_some() { theme.typography.heading_size + 18.0 } else { 0.0 };
         let mut header_fn = self.header;
+        let margin = self.margin;
         let mut paint_header = |ui: &mut Ui, rect: Rect| {
+            let band = Rect::from_min_max(
+                rect.min - Vec2::new(margin.left as f32, margin.top as f32),
+                Pos2::new(rect.right() + margin.right as f32, rect.bottom()),
+            );
+            theme.skin.module_header(ui.painter(), band, &theme.palette);
             if has_title {
                 engraved_text(
                     ui.painter(),

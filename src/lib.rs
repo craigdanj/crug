@@ -9,7 +9,8 @@
 //!   pods, sculpted knobs with glowing pointers and backlit displays.
 //!   [`FlatSkin`](skin::FlatSkin) is included as a minimal alternative and a
 //!   reference for writing your own, and [`VintageSkin`](skin::VintageSkin)
-//!   dresses everything as a valve console.
+//!   dresses everything as a valve console, and [`SciFiSkin`](skin::SciFiSkin)
+//!   as a deep-space instrument panel.
 //! * **Palettes are data.** [`Palette`] holds every colour, so re-colouring
 //!   never needs a new skin.
 //!

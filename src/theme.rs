@@ -13,7 +13,7 @@
 //!
 //! Use [`with_theme`] to render a sub-tree with a different theme.
 
-use crate::skin::{FlatSkin, SkeuoSkin, Skin, VintageSkin};
+use crate::skin::{FlatSkin, SciFiSkin, SkeuoSkin, Skin, VintageSkin};
 use egui::{Color32, Context, FontFamily, FontId, Id, Ui};
 use std::sync::Arc;
 
@@ -133,6 +133,32 @@ impl Palette {
                 Color32::from_rgb(0xC6, 0x9F, 0x60),
                 Color32::from_rgb(214, 86, 58),
                 Color32::from_rgb(120, 168, 146),
+            ],
+        }
+    }
+
+    /// Deep-space instrument palette for the sci-fi skin: void navy, slate
+    /// cards, cobalt guides, steel type and luminous cyan.
+    pub fn scifi() -> Self {
+        Self {
+            background: Color32::from_rgb(0x07, 0x0B, 0x13),
+            chassis: Color32::from_rgb(0x0B, 0x13, 0x22),
+            chassis_rim: Color32::from_rgb(0x22, 0x3A, 0x5C),
+            module: Color32::from_rgb(0x12, 0x22, 0x38),
+            highlight: Color32::from_rgb(0x26, 0x41, 0x63),
+            well: Color32::from_rgb(0x09, 0x12, 0x21),
+            knob: Color32::from_rgb(0x18, 0x2C, 0x48),
+            screen: Color32::from_rgb(0x08, 0x10, 0x1C),
+            grid: Color32::from_rgb(0x13, 0x33, 0x5C),
+            text: Color32::from_rgb(0xD8, 0xE6, 0xF4),
+            text_dim: Color32::from_rgb(0x75, 0x8C, 0xA2),
+            shadow: Color32::from_black_alpha(190),
+            accent: Color32::from_rgb(0x00, 0xE5, 0xFF),
+            accents: [
+                Color32::from_rgb(0x00, 0xE5, 0xFF),
+                Color32::from_rgb(0x00, 0xFF, 0xCC),
+                Color32::from_rgb(0x00, 0xA6, 0xFF),
+                Color32::from_rgb(0x8A, 0x7D, 0xFF),
             ],
         }
     }
@@ -270,6 +296,13 @@ impl Theme {
     /// knobs, chrome toggles, cream VU meters and amber lamps.
     pub fn vintage() -> Self {
         Self { palette: Palette::vintage(), skin: Arc::new(VintageSkin::default()), typography: Typography::default() }
+    }
+
+    /// Sci-fi skin on the sci-fi palette: navy glass, cobalt hairlines and
+    /// cyan light, with compact title strips.
+    pub fn scifi() -> Self {
+        let typography = Typography { heading_size: 15.0, ..Typography::default() };
+        Self { palette: Palette::scifi(), skin: Arc::new(SciFiSkin::default()), typography }
     }
 
     pub fn with_palette(mut self, palette: Palette) -> Self {
